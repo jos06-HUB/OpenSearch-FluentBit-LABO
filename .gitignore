@@ -1,0 +1,23 @@
+# --- Secrets : JAMAIS dans Git (Pilier 2) ---
+.env
+*.key
+*.pem
+*.srl
+*.csr
+certs/*
+!certs/.gitkeep
+
+# --- Brouillons locaux (on travaille ici, GitHub reste propre) ---
+brouillon/
+
+# --- Données générées ---
+fluent-bit/geoip/*.mmdb
+*.log
+
+# --- Divers ---
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+node_modules/
+*.swp

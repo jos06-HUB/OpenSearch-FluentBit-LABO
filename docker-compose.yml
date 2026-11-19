@@ -1,0 +1,147 @@
+# =====================================================================
+#  Groupe 5 — OpenSearch + Fluent Bit
+#  Démarrage : docker compose up -d
+#
+#  Réseaux (cloisonnement, Pilier 2) :
+#    dmz        : nginx (+ attaquant plus tard)
+#    backend    : api + base de données
+#    monitoring : opensearch, dashboards, fluent-bit, mailpit
+#
+#  Prochaines étapes :
+#    J1 Kenneth      : service "api" + proxy Nginx -> api
+#    J2 Kenneth      : service "fluent-bit"
+#    J2 Marlyse      : certificats maison (gen-certs.sh) + HTTPS Dashboards + comptes dédiés
+#    J3 Gille-Christ : service "attacker"
+#    J4 Précieux     : service "setup" (provisioning as code)
+# =====================================================================
+
+name: ${COMPOSE_PROJECT_NAME:-g5-opensearch}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+
+  # ------------------------------------------------------------------
+  #  OpenSearch — moteur de stockage et de recherche (heap 1,5 Go)
+  # ------------------------------------------------------------------
+  opensearch:
+    image: opensearchproject/opensearch:3.9.0
+    container_name: g5-opensearch
+    environment:
+      cluster.name: g5-cluster
+      node.name: opensearch
+      discovery.type: single-node
+      bootstrap.memory_lock: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms${OPENSEARCH_HEAP:-1536m} -Xmx${OPENSEARCH_HEAP:-1536m}"
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Définir OPENSEARCH_INITIAL_ADMIN_PASSWORD dans .env}
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+      nofile: { soft: 65536, hard: 65536 }
+    mem_limit: 3g
+    volumes:
+      - opensearch_data:/usr/share/opensearch/data
+    ports:
+      - "127.0.0.1:9200:9200"   # API accessible uniquement depuis la machine hôte
+    networks: [monitoring]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -u \"admin:$${OPENSEARCH_INITIAL_ADMIN_PASSWORD}\" https://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  OpenSearch Dashboards — interface web
+  # ------------------------------------------------------------------
+  dashboards:
+    image: opensearchproject/opensearch-dashboards:3.9.0
+    container_name: g5-dashboards
+    environment:
+      OPENSEARCH_HOSTS: '["https://opensearch:9200"]'
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:5601:5601"
+    networks: [monitoring]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:5601/api/status | grep -qE '200|401'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Cible 1 — Nginx (logs d'accès en JSON pour Fluent Bit)
+  # ------------------------------------------------------------------
+  nginx:
+    image: nginx:1.30.7-alpine
+    container_name: g5-nginx
+    volumes:
+      - ./targets/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./targets/nginx/html:/usr/share/nginx/html:ro
+      - nginx_logs:/var/log/nginx
+    ports:
+      - "${NGINX_PORT:-8080}:80"   # port changeable dans .env si 8080 est déjà pris
+    networks: [dmz, backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Cible 2 — PostgreSQL
+  # ------------------------------------------------------------------
+  db:
+    image: postgres:17.12-alpine
+    container_name: g5-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-boutique}
+      POSTGRES_USER: ${POSTGRES_USER:-app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./targets/db:/docker-entrypoint-initdb.d:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Mailpit — boîte mail de test pour les alertes (rôle 5)
+  # ------------------------------------------------------------------
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    container_name: g5-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"   # interface web
+    networks: [monitoring]
+    restart: unless-stopped
+    logging: *default-logging
+
+networks:
+  dmz:
+  backend:
+    internal: true          # pas d'accès Internet direct pour l'API et la BDD
+  monitoring:
+
+volumes:
+  opensearch_data:
+  db_data:
+  nginx_logs:
