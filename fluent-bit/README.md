@@ -1,6 +1,9 @@
 # `fluent-bit/` — Collecte, Ingestion & Sondes
 
-**Responsable : CHETANGNI Kenneth** · Secours : GANSE Gille-Christ
+**Responsable : CHETANGNI Kenneth** · En binôme avec : **TOBOULA Christ** · Secours : GANSE Gille-Christ
+
+> Partage proposé : Kenneth → input Nginx, output OpenSearch, templates ; Christ → GeoIP, logs système/conteneurs, métriques
+> (Christ connaît ainsi exactement les champs sur lesquels ses alertes vont porter).
 **Objectif :** collecter, parser et enrichir les logs **système** et **conteneurs**, avec GeoIP, et les envoyer à OpenSearch en TLS.
 
 ## Déjà en place

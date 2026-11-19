@@ -1,6 +1,6 @@
 # `templates/` — Mappings et cycle de vie des index
 
-**Responsables : CHETANGNI Kenneth** (mappings) avec **MEDJA Jerry** (champs utiles aux dashboards)
+**Responsables : CHETANGNI Kenneth** et **TOBOULA Christ** (mappings) avec **MEDJA Jerry** (champs utiles aux dashboards)
 
 ## À livrer
 - [ ] **J2** — `logs-nginx.json` : index template pour `logs-nginx-*`
