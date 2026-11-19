@@ -1,6 +1,9 @@
 # `targets/` — Infrastructure cible & Qualité
 
-**Responsable : CHETANGNI Kenneth** · Secours : ZANNOU Précieux
+**Responsable : CHETANGNI Kenneth** · En binôme avec : **ZANNOU Précieux** · Secours : AKIBODE Klervie
+
+> Partage proposé : Kenneth → API et `init.sql` ; Précieux → intégration dans `docker-compose.yml`, Nginx → API, healthchecks.
+> La recette, le test sur PC neuf et la mise en page du rapport restent à Kenneth.
 **Objectif :** l'infrastructure supervisée (au moins 2 conteneurs exigés) qui produit des logs réalistes, et la recette finale.
 
 ## Déjà en place

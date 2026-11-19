@@ -65,8 +65,8 @@ Prérequis : Docker + Docker Compose v2, ~4 Go de RAM libres, `vm.max_map_count 
 |---|---|---|
 | `docker-compose.yml`, `scripts/` | Orchestration, pré-vérification, provisioning | ZANNOU Précieux |
 | `opensearch/`, `certs/` | Configuration, sécurité, TLS, comptes et rôles | BOUKARI Marlyse |
-| `fluent-bit/`, `templates/` | Pipeline de collecte, parsers, GeoIP, mappings | CHETANGNI Kenneth |
-| `targets/` | Infrastructure cible (Nginx, API, BDD) | CHETANGNI Kenneth |
+| `fluent-bit/`, `templates/` | Pipeline de collecte, parsers, GeoIP, mappings | CHETANGNI Kenneth, TOBOULA Christ |
+| `targets/` | Infrastructure cible (Nginx, API, BDD) | CHETANGNI Kenneth, ZANNOU Précieux |
 | `dashboards/` | Index patterns, tableaux de bord exportés | MEDJA Jerry, AKIBODE Klervie |
 | `alerting/` | Canaux de notification et moniteurs d'alerte | TOBOULA Christ |
 | `attacker/`, `scenario.sh` | Épreuve du feu | GANSE Gille-Christ |
@@ -80,9 +80,9 @@ Chaque dossier contient un `README.md` décrivant ce qui y est attendu et la lis
 |---|---|
 | Chef d'équipe — Architecte Déploiement & IaC | ZANNOU Précieux |
 | Ingénieure Sécurisation & Durcissement | BOUKARI Marlyse |
-| Ingénieur Collecte, Ingestion & Sondes · Infrastructure cible & Qualité | CHETANGNI Kenneth |
+| Ingénieur Collecte, Ingestion & Sondes · Infrastructure cible & Qualité | CHETANGNI Kenneth (avec TOBOULA Christ sur la collecte, ZANNOU Précieux sur l'infrastructure cible) |
 | Spécialiste Métrologie & Dashboards | MEDJA Jerry, AKIBODE Klervie |
-| Responsable Alerting & Notifications | TOBOULA Christ |
+| Responsable Alerting & Notifications · appui Collecte | TOBOULA Christ |
 | Ingénieur Détection & Scénarios d'attaque | GANSE Gille-Christ |
 
 Répartition détaillée et planning : [docs/repartition-groupe5.pdf](docs/repartition-groupe5.pdf).

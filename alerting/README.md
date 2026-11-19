@@ -1,6 +1,7 @@
 # `alerting/` — Alerting & Notifications
 
 **Responsable : TOBOULA Christ** · Secours : BOUKARI Marlyse
+**Appui :** Christ aide aussi Kenneth sur la collecte Fluent Bit (voir `fluent-bit/README.md`), priorité de J1 à J3.
 **Objectif :** au moins 4 alertes documentées (2 infrastructure, 2 sécurité) avec une notification réelle (Pilier 4 — 3 pts).
 
 ## Déjà en place
