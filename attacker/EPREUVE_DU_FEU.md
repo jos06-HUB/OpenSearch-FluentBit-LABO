@@ -30,7 +30,7 @@ Si l'API de Kenneth est branchée, valider aussi :
 ```bash
 curl "http://localhost:8080/products?search=test"
 curl -sS -o /dev/null -w '%{http_code}\n' -X POST http://localhost:8080/login \
-  -H 'Content-Type: application/json' -d '{"username":"demo@example.com","password":"bad"}'
+  -H 'Content-Type: application/json' -d '{"username":"alice","password":"bad"}'
 ```
 Le second appel doit renvoyer `401` : c'est ce code qui alimente l'alerte `SEC-02`.
 
@@ -78,11 +78,14 @@ immédiatement si la cible est injoignable.
 ```text
 # Volume total (comparer avant / pendant l'attaque)
 status:*
-# Injection SQL (les mots-clés restent lisibles même si les espaces sont encodés)
+# Injection SQL dans l'URI (URI encodée par Nginx)
 uri: *UNION* or uri: *SELECT* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*
+# Injection SQL décodée dans le champ query de l'API (plus fiable)
+query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*
 # Motif exact avec espace littéral (envoyé via --request-target)
 uri: *"OR 1=1"*
-# Brute-force
+# Brute-force : échecs de login côté API
+event: login_failed
 uri: "/login" and status: 401
 # Répartition géographique des IP simulées (champ X-Forwarded-For ou client_ip)
 client_ip: *

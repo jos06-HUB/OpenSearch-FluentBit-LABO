@@ -10,8 +10,8 @@ RATE=2
 COUNT=0
 QUIET=0
 GEOIP=1
-TRAFFIC_USER="${TRAFFIC_USER:-demo@example.com}"
-TRAFFIC_PASSWORD="${TRAFFIC_PASSWORD:-NotARealPassword-1}"
+TRAFFIC_USER="${TRAFFIC_USER:-alice}"
+TRAFFIC_PASSWORD="${TRAFFIC_PASSWORD:-${APP_DEMO_PASSWORD:-}}"
 TOTAL=0
 N2XX=0
 N3XX=0
@@ -34,8 +34,8 @@ Options :
   -q, --quiet         N'affiche que le résumé final
   -h, --help          Affiche cette aide
 
-Les identifiants de démonstration peuvent être surchargés avec TRAFFIC_USER et
-TRAFFIC_PASSWORD (vals factices, jamais des secrets de production).
+Identifiants par défaut : alice + APP_DEMO_PASSWORD du .env (surcharge possible
+avec TRAFFIC_USER et TRAFFIC_PASSWORD). Jamais de secret de production.
 EOF
 }
 
@@ -74,6 +74,10 @@ if [ -z "$BASE_URL" ]; then
 fi
 BASE_URL="${BASE_URL%/}"
 
+if [ -z "$TRAFFIC_PASSWORD" ] && [ -f "$ROOT/.env" ]; then
+  TRAFFIC_PASSWORD="$(sed -n 's/^APP_DEMO_PASSWORD=//p' "$ROOT/.env" | head -n 1)"
+fi
+
 case "$DURATION" in ''|*[!0-9]*) printf -- '--duration doit être un entier.\n' >&2; exit 2 ;; esac
 case "$RATE" in     ''|*[!0-9]*) printf -- '--rate doit être un entier.\n' >&2; exit 2 ;; esac
 case "$COUNT" in    ''|*[!0-9]*) printf -- '--count doit être un entier.\n' >&2; exit 2 ;; esac
@@ -86,7 +90,7 @@ UAS=(
   'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0'
 )
 IPS=(
-  '203.0.113.24' '198.51.100.17' '192.0.2.83' '185.220.101.5'
+  '8.8.8.8' '81.2.69.142' '194.25.2.129' '41.85.160.10'
   '103.21.244.15' '177.103.15.42' '41.72.148.10' '212.102.47.19'
 )
 SEARCH_TERMS=(test laptop clavier écran casque souris serveur monitoring 'sql' 'livre' 'caméra' 'usb')
@@ -112,11 +116,9 @@ probe() {
     esac
   done
 
-  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 \
-    -H 'Content-Type: application/json' \
-    -d '{"username":"demo@example.com","password":"NotARealPassword-1"}' \
-    "$BASE_URL/login" 2>/dev/null || true)"
-  [ "$code" != 404 ] && ROUTE_LOGIN=1
+  code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 "$BASE_URL/login" 2>/dev/null || true)"
+  [ "$code" != 404 ] && [ "$code" != 000 ] && ROUTE_LOGIN=1
+  [ -z "$TRAFFIC_PASSWORD" ] && warn 'APP_DEMO_PASSWORD introuvable : pas de connexions dans le trafic normal'
 
   if [ "$ROUTE_HOME" -eq 1 ]; then ok 'Route / disponible'; else warn 'Route / indisponible (404)'; fi
   if [ "$ROUTE_PRODUCTS" -eq 1 ]; then ok 'Route /products disponible'; else warn 'Route /products?search= indisponible (Kenneth ?)'; fi
@@ -153,7 +155,7 @@ while [ "$STOP" -eq 0 ]; do
     url="$BASE_URL/products?search=${SEARCH_TERMS[$(( RANDOM % ${#SEARCH_TERMS[@]} ))]}"
   elif [ "$pick" -lt 70 ] && [ "$ROUTE_HOME" -eq 1 ]; then
     url="$BASE_URL/"
-  elif [ "$pick" -lt 80 ] && [ "$ROUTE_LOGIN" -eq 1 ]; then
+  elif [ "$pick" -lt 80 ] && [ "$ROUTE_LOGIN" -eq 1 ] && [ -n "$TRAFFIC_PASSWORD" ]; then
     url="$BASE_URL/login"
     method=POST
     data=(-H 'Content-Type: application/json' --data "{\"username\":\"$TRAFFIC_USER\",\"password\":\"$TRAFFIC_PASSWORD\"}")

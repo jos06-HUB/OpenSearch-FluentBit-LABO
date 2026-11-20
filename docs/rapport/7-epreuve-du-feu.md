@@ -18,9 +18,9 @@ le réseau `dmz` contre notre propre infrastructure (Nginx → API → PostgreSQ
 2. une **injection SQL** sur le paramètre `search` de `/products` ;
 3. un **brute-force** sur `/login` produisant des statuts 401.
 
-Aucune cible externe n'est sollicitée. Les adresses IP publiques utilisées dans l'en-tête
-`X-Forwarded-For` sont des adresses d'illustration ; elles servent uniquement à rendre la
-carte GeoIP significative.
+Aucune cible externe n'est sollicitée. Les adresses utilisées dans l'en-tête
+`X-Forwarded-For` sont des IP publiques géolocalisables (et non les plages réservées
+RFC 5737) ; elles servent uniquement à rendre la carte GeoIP significative.
 
 ## 7.2 Chaîne de détection mise en œuvre
 
@@ -84,8 +84,12 @@ Les captures sont conservées dans `docs/captures/` avec le préfixe `gille-` :
 Requêtes utilisées dans Discover (à recopier telles quelles le jour J) :
 ```text
 uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*
+query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*
+event: login_failed
 uri: "/login" and status: 401
 ```
+L'API de Kenneth écrit l'injection **décodée** dans `query` et les échecs de connexion
+dans `event: login_failed` : ces deux champs sont plus fiables que `uri`, encodée par Nginx.
 
 ## 7.6 Analyse post-incident
 

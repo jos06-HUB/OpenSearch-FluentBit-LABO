@@ -122,7 +122,7 @@ if command -v docker >/dev/null 2>&1 && [ -f "$ROOT/docker-compose.yml" ]; then
 fi
 
 IPS=(
-  '203.0.113.24|US' '198.51.100.17|GB' '192.0.2.83|DE' '185.220.101.5|NL'
+  '8.8.8.8|US' '81.2.69.142|GB' '194.25.2.129|DE' '185.220.101.5|NL'
   '103.21.244.15|SG' '177.103.15.42|BR' '41.72.148.10|ZA' '212.102.47.19|FR'
   '91.240.118.172|RU' '193.32.162.20|JP'
 )
@@ -201,7 +201,7 @@ if curl --help all 2>/dev/null | grep -q -- '--request-target'; then
     -A 'sqlmap/1.7.11#stable (https://sqlmap.org)' -H "X-Forwarded-For: 185.220.101.5" \
     --request-target "/products?search=' OR 1=1--" "$BASE_URL/" 2>/dev/null || true)"
   printf '%s\n' "${code:-000}" >> "$CODES"
-  info "  Requête avec espace littéral envoyée pour le motif exact : OR 1=1"
+  info "  Requête avec espace littéral envoyée pour le motif exact : OR 1=1 (réponse 400 attendue)"
 fi
 ok "SQLi terminée : $(count_codes)"
 info "  Motifs injectés : OR 1=1, UNION SELECT, SLEEP(5), information_schema, UA sqlmap"
@@ -227,6 +227,8 @@ printf '  \033[1mDashboards\033[0m  : http://localhost:5601 -> Discover, index n
 printf '\n'
 printf '  Recherches utiles :\n'
 printf '    uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*\n'
+printf '    query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*\n'
+printf '    event: login_failed\n'
 printf '    uri: "/login" and status: 401\n'
 printf '    (top 5 client_ip sur la dernière minute) -> pic de volume\n'
 printf '  \033[1mAlertes\033[0m    : http://localhost:8025 (Mailpit) et le salon Discord\n'

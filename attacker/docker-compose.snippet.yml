@@ -10,6 +10,7 @@
 #     networks: [dmz]
 #     environment:
 #       BASE_URL: http://nginx
+#       APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD}
 #     volumes:
 #       - ./scenario.sh:/workspace/scenario.sh:ro
 #       - ./scripts/traffic.sh:/workspace/traffic.sh:ro
