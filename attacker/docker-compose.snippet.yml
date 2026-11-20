@@ -1,0 +1,19 @@
+# À intégrer dans docker-compose.yml par ZANNOU Précieux (profil "attack" :
+# le conteneur ne démarre donc pas avec un simple "docker compose up -d").
+#
+#   attacker:
+#     build:
+#       context: .
+#       dockerfile: attacker/Dockerfile
+#     container_name: g5-attacker
+#     profiles: ["attack"]
+#     networks: [dmz]
+#     environment:
+#       BASE_URL: http://nginx
+#       APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD}
+#     volumes:
+#       - ./scenario.sh:/workspace/scenario.sh:ro
+#       - ./scripts/traffic.sh:/workspace/traffic.sh:ro
+#     command: ["sleep", "infinity"]
+#     restart: "no"
+#     logging: *default-logging
