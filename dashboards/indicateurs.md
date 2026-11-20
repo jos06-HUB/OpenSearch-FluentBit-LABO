@@ -23,6 +23,9 @@
 | `user_agent` | text + keyword | Nginx | top UA, détection sqlmap |
 | `client_geo.location` | **geo_point** | filtre GeoIP | carte mondiale |
 | `client_geo.country_name` | keyword | filtre GeoIP | top pays |
+| `query` | text + keyword | API (`logs-app-*`) | détection SQLi (chaîne **décodée**) |
+| `event` | keyword | API (`logs-app-*`) | `login_failed` / `login_success` |
+| `duration_ms`, `sql_ms` | float | API (`logs-app-*`) | latence applicative / base de données |
 
 > Points à confirmer avec Kenneth/Christ : champ de temps retenu dans l'index pattern ;
 > `real_ip_header X-Forwarded-For` doit être actif dans Nginx, sinon `client_ip` vaut
@@ -46,9 +49,9 @@
 | 1 | Débit de requêtes | RED — Rate | `count(*)` par minute | `@timestamp` | — | Courbe de volume | Exploitation |
 | 2 | Volume anormal (DoS) | RED — Rate | `count(*)` / min vs médiane 24 h | `@timestamp` | **> 2000 / min** (INFRA-01) | Courbe + jauge | Exploitation |
 | 3 | Taux d'erreurs serveur | RED — Errors | `count(status:[500 TO 599]) / count(*)` | `status` | **> 5 %** (INFRA-02) | Courbe 4xx/5xx + KPI | Les deux |
-| 4 | Erreurs d'authentification | RED — Errors | `count(status:(401 OR 403))` par `client_ip` | `status`, `client_ip` | **> 20 / min / IP** (SEC-02) | Top IP en 401/403 | Exploitation |
+| 4 | Échecs de connexion (brute-force) | RED — Errors | `uri:"/login" AND status:401` par `client_ip` (Nginx) — ou `event:login_failed` par `client_ip` (API) | `uri`, `status`, `client_ip`, `event` | **> 20 / min / IP** (SEC-02) | Top IP en échec de login | Exploitation |
 | 5 | Latence | RED — Duration | percentiles 50/95/99 de `request_time` | `request_time` | **p95 > 1 s** (INFRA-03) | Courbe de latence | Exploitation |
-| 6 | Requêtes suspectes (SQLi) | Sécurité | `uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*) OR user_agent:*sqlmap*` | `uri`, `user_agent` | **≥ 5 / min** (SEC-01) | Table + compteur | Exploitation |
+| 6 | Requêtes suspectes (SQLi) | Sécurité | `uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*) OR user_agent:*sqlmap*` (Nginx) ; `query:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` (API, texte décodé) | `uri`, `query`, `user_agent` | **≥ 5 / min** (SEC-01) | Table + compteur | Exploitation |
 | 7 | Top 10 IP sources | RED — Rate | `terms` sur `client_ip` | `client_ip` | — | Barres horizontales | Exploitation |
 | 8 | Top 10 URL en erreur | RED — Errors | `terms` sur `uri` filtré `status >= 500` | `uri`, `status` | — | Barres horizontales | Exploitation |
 | 9 | Top User-Agents | RED — Rate | `terms` sur `user_agent` | `user_agent` | — | Table | Exploitation |
