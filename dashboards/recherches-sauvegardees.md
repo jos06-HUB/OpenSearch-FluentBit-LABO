@@ -44,8 +44,8 @@ Chaque recherche est reliée à une alerte du catalogue (`alerting/README.md`) :
 | 4 | `04 - SQLi côté API` | logs-app-* | `query:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` | la même attaque **décodée**, lisible par un humain | SQLi | SEC-01 |
 | 5 | `05 - Outil sqlmap` | logs-nginx-* | `user_agent.keyword:*sqlmap*` | l'outil utilisé par l'attaquant | SQLi | SEC-01 |
 | 6 | `06 - Brute-force login` | logs-nginx-* | `uri:"/login" AND status:401` | les échecs de connexion en rafale | brute-force | SEC-02 |
-| 7 | `07 - Reconnaissance` | logs-nginx-* | `uri:(*/.env* OR */.git* OR */wp-login.php* OR */phpmyadmin* OR */admin*)` | le scan de fichiers sensibles | scan | — |
-| 8 | `08 - Latence > 1 s` | logs-nginx-* | `request_time:>1` | les requêtes lentes, au-delà du garde-fou | latence | INFRA-03 |
+| 7 | `07 - Reconnaissance` | logs-nginx-* | `uri:(*.env* OR *.git* OR *wp-login* OR *phpmyadmin* OR *admin*)` | le scan de fichiers sensibles *(peut rester vide : non généré par `scenario.sh`)* | scan | — |
+| 8 | `08 - Latence > 1 s` | logs-nginx-* | `request_time:>1` | les requêtes lentes, au-delà du garde-fou *(peut rester vide : non généré par `scenario.sh`)* | latence | INFRA-03 |
 | 9 | `09 - IP attaquante` | logs-nginx-* | `client_ip:"185.220.101.5"` | le drill-down : tout ce qu'a fait une source | après l'attaque | SEC-01 / SEC-02 |
 | 10 | `10 - 4xx en masse` | logs-nginx-* | `status:[400 TO 499]` | les erreurs client, signal de scan ou de brute-force | scan | SEC-02 |
 
@@ -64,7 +64,7 @@ ci-dessus sont écrites pour **retomber exactement** sur ce que l'attaque produi
 | Payloads SQLi | `%27%20OR%201=1--`, `%27%20UNION%20SELECT%20username,password%20FROM%20users--`, `1%27%20AND%20SLEEP(5)--`, `1%20UNION%20SELECT%20table_name%20FROM%20information_schema.tables--` |
 | Cible de l'injection | `/products?search=…` |
 | Cible du brute-force | `/login` (HTTP 401) |
-| Trafic normal | 10 IP publiques documentaires (US, GB, DE, NL, SG, BR, ZA, FR, RU, JP) |
+| IP simulées (DoS + trafic normal) | 10 IP publiques envoyées dans `X-Forwarded-For` (liste exacte dans `scenario.sh` et `scripts/traffic.sh`) |
 
 **Conséquence utile à connaître :** le payload arrive **encodé** (`'` → `%27`, espace → `%20`),
 mais les mots-clés `UNION`, `SELECT`, `SLEEP`, `information_schema` et `1=1` restent en clair
@@ -88,7 +88,7 @@ est la preuve la plus lisible.
 ## 6. Terminé quand
 
 - [ ] Les 10 recherches apparaissent dans *Discover → Open* avec les noms exacts du §3.
-- [ ] Chacune remonte **au moins un document** après `scenario.sh` (sauf à documenter pourquoi).
+- [ ] Chacune remonte **au moins un document** après `scenario.sh`, sauf les recherches 7 (scan) et 8 (latence), que le scénario ne génère pas pour l'instant.
 - [ ] `dashboards/saved_objects/*.ndjson` est versionné et contient les 10 recherches.
 - [ ] Après un `docker compose down -v` + `scripts/setup.sh`, les recherches sont de retour.
 
@@ -109,6 +109,7 @@ est la preuve la plus lisible.
 |---|---|---|
 | Enregistrer la recherche sur `*` (tous les index) | résultats mélangés, champ absent | toujours choisir l'index pattern avant de sauver |
 | Utiliser `user_agent:*sqlmap*` sans `.keyword` | erreur ou recherche très coûteuse sur un champ `text` analysé | viser `user_agent.keyword` |
+| `uri:*UNION*` ne remonte rien | le champ `uri` est analysé en minuscules ; un joker Lucene n'est **pas** analysé, donc la casse compte | essayer `uri:*union*`, puis `uri.keyword:*UNION*` (mapping à voir avec Kenneth/Christ) |
 | Chercher `*OR 1=1*` dans `uri` | l'espace est encodé `%20`, le motif peut rater | garder `*1=1*`, ou passer par `query` (API) |
 | Croire que la période est enregistrée | la démo s'ouvre sur une plage vide | régler *Last 24 hours* avant chaque prise de parole |
 | Renommer après export | le NDJSON ne correspond plus au dépôt | figer les noms avant l'export |
