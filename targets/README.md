@@ -17,8 +17,8 @@
   - `GET /products?search=...` (requête SQL vers PostgreSQL → cible de l'injection SQL)
   - logs applicatifs en **JSON** sur la sortie standard (niveau, route, utilisateur, durée SQL)
 - [ ] **J1** — `db/init.sql` : tables `users`, `products` + données de test
-- [ ] **J1** — `nginx/nginx.conf` : `proxy_pass` vers l'API, `real_ip_header X-Forwarded-For` (pour que la GeoIP voie des IP publiques)
-- [ ] **J1** — Service `api` dans `docker-compose.yml` (réseau `backend`, healthcheck) — à valider avec Précieux
+- [x] **J1** — `nginx/nginx.conf` : `proxy_pass` vers l'API, `real_ip_header X-Forwarded-For` (pour que la GeoIP voie des IP publiques)
+- [x] **J1** — Service `api` dans `docker-compose.yml` (réseau `backend`, healthcheck) — à valider avec Précieux
 - [ ] **J5** — `docs/recette.md` : checklist de tests (démarrage, logs, dashboards, 4 alertes, mail reçu)
 - [ ] **J5** — Test complet sur un **PC qui n'a jamais lancé le projet** : clone → 3 commandes → scénario
 - [ ] **J6** — Assemblage et mise en page du rapport (avec relecture de Précieux)

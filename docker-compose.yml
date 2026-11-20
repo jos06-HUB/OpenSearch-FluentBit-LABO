@@ -8,7 +8,6 @@
 #    monitoring : opensearch, dashboards, fluent-bit, mailpit
 #
 #  Prochaines étapes :
-#    J1 Kenneth      : service "api" + proxy Nginx -> api
 #    J2 Kenneth      : service "fluent-bit"
 #    J2 Marlyse      : certificats maison (gen-certs.sh) + HTTPS Dashboards + comptes dédiés
 #    J3 Gille-Christ : service "attacker"
@@ -93,6 +92,9 @@ services:
     ports:
       - "${NGINX_PORT:-8080}:80"   # port changeable dans .env si 8080 est déjà pris
     networks: [dmz, backend]
+    depends_on:
+      api:
+        condition: service_healthy   # Nginx résout "api" au démarrage : l'API doit être prête
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null || exit 1"]
       interval: 10s
@@ -102,7 +104,35 @@ services:
     logging: *default-logging
 
   # ------------------------------------------------------------------
-  #  Cible 2 — PostgreSQL
+  #  Cible 2 — API de la boutique (Flask + gunicorn), logs JSON sur stdout
+  # ------------------------------------------------------------------
+  api:
+    build: ./targets/api
+    image: g5-api:local
+    container_name: g5-api
+    environment:
+      DB_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-boutique}
+      POSTGRES_USER: ${POSTGRES_USER:-app_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:?Définir APP_DEMO_PASSWORD dans .env}
+    mem_limit: 256m
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # python:3.12-slim n'a pas curl : on teste /health en Python
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Cible 3 — PostgreSQL
   # ------------------------------------------------------------------
   db:
     image: postgres:17.12-alpine
