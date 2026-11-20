@@ -12,6 +12,7 @@ brouillon/
 
 # --- Données générées ---
 fluent-bit/geoip/*.mmdb
+fluent-bit/christ/geoip/*.mmdb
 *.log
 
 # --- Divers ---

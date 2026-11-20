@@ -1,0 +1,94 @@
+{
+  "name": "SEC-02 Brute-force login",
+  "type": "monitor",
+  "enabled": true,
+  "schedule": {
+    "period": {
+      "interval": 1,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "logs-nginx-*"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-1m"
+                    }
+                  }
+                },
+                {
+                  "term": {
+                    "uri.keyword": "/login"
+                  }
+                },
+                {
+                  "term": {
+                    "status": 401
+                  }
+                }
+              ]
+            }
+          },
+          "aggregations": {
+            "by_ip": {
+              "terms": {
+                "field": "client_ip",
+                "size": 20
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "Plus de 20 echecs de login par IP en 1 minute",
+      "severity": "2",
+      "condition": {
+        "script": {
+          "source": "ctx.results[0].aggregations.by_ip.buckets.length > 0 && ctx.results[0].aggregations.by_ip.buckets[0].doc_count > 20",
+          "lang": "painless"
+        }
+      },
+      "actions": [
+        {
+          "name": "Mail a Mailpit",
+          "destination_id": "channel-mailpit",
+          "message_template": {
+            "source": "ALERTE SEC-02 (haute) : brute-force sur /login. {{ctx.results[0].aggregations.by_ip.buckets[0].doc_count}} echecs 401 en 1 min depuis {{ctx.results[0].aggregations.by_ip.buckets[0].key}} (seuil 20/IP). Ouvrir la recherche '06 - Brute-force login'.",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        },
+        {
+          "name": "Message Discord",
+          "destination_id": "channel-discord",
+          "message_template": {
+            "source": "{\"content\":\"ALERTE SEC-02 (haute) : {{ctx.results[0].aggregations.by_ip.buckets[0].doc_count}} echecs de login en 1 min depuis {{ctx.results[0].aggregations.by_ip.buckets[0].key}}.\"}",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "config_id": "channel-discord",
+  "name": "channel-discord",
+  "description": "Canal webhook Discord ; l'URL réelle est injectee depuis .env par setup-alerts.sh",
+  "config": {
+    "name": "channel-discord",
+    "description": "Salon d'alertes du groupe 5",
+    "webhook": {
+      "url": "${DISCORD_WEBHOOK_URL}",
+      "header_params": {
+        "Content-Type": "application/json"
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "index_patterns": ["logs-nginx-*"],
+  "mappings": {
+    "properties": {
+      "@timestamp": { "type": "date" },
+      "status": { "type": "integer" },
+      "request_time": { "type": "float" },
+      "bytes_sent": { "type": "long" },
+      "client_ip": { "type": "ip" },
+      "x_forwarded_for": { "type": "keyword" },
+      "uri": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 2048 } } },
+      "user_agent": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 2048 } } },
+      "client_geo": {
+        "properties": {
+          "country_name": { "type": "keyword" },
+          "location": { "type": "geo_point" }
+        }
+      }
+    }
+  }
+}

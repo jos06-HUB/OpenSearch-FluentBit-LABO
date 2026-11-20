@@ -1,0 +1,83 @@
+{
+  "name": "INFRA-01 Volume anormal (DoS)",
+  "type": "monitor",
+  "enabled": true,
+  "schedule": {
+    "period": {
+      "interval": 1,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "logs-nginx-*"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-1m"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggregations": {
+            "total": {
+              "value_count": {
+                "field": "status"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "Plus de 2000 requetes en 1 minute",
+      "severity": "1",
+      "condition": {
+        "script": {
+          "source": "ctx.results[0].aggregations.total.value > 2000",
+          "lang": "painless"
+        }
+      },
+      "actions": [
+        {
+          "name": "Mail a Mailpit",
+          "destination_id": "channel-mailpit",
+          "message_template": {
+            "source": "ALERTE INFRA-01 : {{ctx.results[0].aggregations.total.value}} requetes en 1 minute (seuil 2000). Fenetre : now-1m. Severity 1 (critique).",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        },
+        {
+          "name": "Message Discord",
+          "destination_id": "channel-discord",
+          "message_template": {
+            "source": "{\"content\":\"ALERTE INFRA-01 (critique) : {{ctx.results[0].aggregations.total.value}} requetes/min, seuil 2000. Verifier Discover et le dashboard Vue Exploitation.\"}",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        }
+      ]
+    }
+  ]
+}

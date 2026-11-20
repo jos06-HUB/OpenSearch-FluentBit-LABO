@@ -1,0 +1,15 @@
+inputs:
+  - name: tail
+    tag: system.auth
+    path: /host/var/log/auth.log
+    parser: syslog
+    db: /fluent-bit/tail/auth.db
+    mem_buf_limit: 5M
+    skip_long_lines: true
+  - name: tail
+    tag: system.syslog
+    path: /host/var/log/syslog
+    parser: syslog
+    db: /fluent-bit/tail/syslog.db
+    mem_buf_limit: 5M
+    skip_long_lines: true
