@@ -6,7 +6,7 @@
 Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vue Direction + recherches sauvegardées.
 
 ## À livrer
-- [ ] **J1** — Tableau des indicateurs (pour le rapport) :
+- [*] **J1** — Tableau des indicateurs (pour le rapport) :
   - **RED** (Nginx/API) : *Rate* req/s · *Errors* % 4xx/5xx · *Duration* p50/p95/p99 de `request_time`
   - **USE** (hôtes) : *Utilization* CPU/RAM/disque · *Saturation* · *Errors*
   - **SLO** proposé : 99 % des requêtes en moins de 500 ms, disponibilité ≥ 99,5 %
