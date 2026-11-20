@@ -1,0 +1,14 @@
+inputs:
+  - name: cpu
+    tag: metrics.cpu
+    interval: 10s
+  - name: mem
+    tag: metrics.mem
+    interval: 10s
+  - name: disk
+    tag: metrics.disk
+    interval: 30s
+  - name: netif
+    tag: metrics.netif
+    interval: 10s
+    metrics: true

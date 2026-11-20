@@ -1,0 +1,20 @@
+filters:
+  - name: grep
+    match: nginx.*
+    exclude: uri ^/health$
+  - name: modify
+    match: nginx.*
+    rules:
+      - set: service nginx
+      - set: env lab
+      - set: host ${HOSTNAME}
+  - name: modify
+    match: app.*
+    rules:
+      - set: service api
+      - set: env lab
+  - name: modify
+    match: system.*
+    rules:
+      - set: service host
+      - set: env lab

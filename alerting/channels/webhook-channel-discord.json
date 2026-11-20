@@ -1,0 +1,14 @@
+{
+  "config_id": "channel-discord",
+  "config": {
+    "name": "channel-discord",
+    "description": "Salon d'alertes du groupe 5 ; l'URL reelle est injectee depuis .env par setup-alerts.sh",
+    "config_type": "webhook",
+    "is_enabled": true,
+    "webhook": {
+      "url": "${DISCORD_WEBHOOK_URL}",
+      "method": "POST",
+      "header_params": { "Content-Type": "application/json" }
+    }
+  }
+}
