@@ -1,0 +1,94 @@
+{
+  "name": "INFRA-02 Taux d'erreurs 5xx",
+  "type": "monitor",
+  "enabled": true,
+  "schedule": {
+    "period": {
+      "interval": 5,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "logs-nginx-*"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-5m"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggregations": {
+            "total": {
+              "value_count": {
+                "field": "status"
+              }
+            },
+            "errors_5xx": {
+              "filter": {
+                "range": {
+                  "status": {
+                    "gte": 500,
+                    "lte": 599
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "Plus de 5 pourcent de 5xx sur 5 minutes",
+      "severity": "2",
+      "condition": {
+        "script": {
+          "source": "ctx.results[0].aggregations.total.value > 0 && ctx.results[0].aggregations.errors_5xx.doc_count * 1.0 / ctx.results[0].aggregations.total.value > 0.05",
+          "lang": "painless"
+        }
+      },
+      "actions": [
+        {
+          "name": "Mail a Mailpit",
+          "destination_id": "channel-mailpit",
+          "subject_template": { "source": "[G5] {{ctx.monitor.name}}", "lang": "mustache" },
+          "message_template": {
+            "source": "ALERTE INFRA-02 : {{ctx.results.0.aggregations.errors_5xx.doc_count}} erreurs 5xx sur {{ctx.results.0.aggregations.total.value}} requetes (seuil 5%). Fenetre : now-5m. Severity 2 (haute).",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        },
+        {
+          "name": "Message Discord",
+          "destination_id": "channel-discord",
+          "message_template": {
+            "source": "{\"content\":\"ALERTE INFRA-02 (haute) : taux de 5xx superieur a 5% sur 5 min. Ouvrir la recherche '02 - Erreurs 5xx'.\"}",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        }
+      ]
+    }
+  ]
+}

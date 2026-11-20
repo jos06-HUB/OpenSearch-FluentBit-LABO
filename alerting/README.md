@@ -7,11 +7,25 @@
 ## Déjà en place
 **Mailpit** tourne : interface sur http://localhost:8025, SMTP sur `mailpit:1025` (réseau `monitoring`).
 
+## Déjà en place (PR `christ/alerting-et-collecte`)
+- `channels/` : compte SMTP Mailpit, canal e-mail et canal webhook Discord. L'URL du webhook
+  est un placeholder `${DISCORD_WEBHOOK_URL}` substitué depuis `.env` au chargement.
+- `monitors/` : les 4 alertes en JSON (INFRA-01, INFRA-02, SEC-01, SEC-02) avec seuils,
+  fenêtres, sévérités, agrégation par IP pour SEC-02 et throttling de 10 min sur chaque action.
+- `scripts/setup-alerts.sh` : charge ou met à jour canaux et moniteurs via l'API OpenSearch
+  (idempotent, aucun secret affiché).
+- `scripts/test-webhook.sh` : message de test vers le salon Discord, URL lue dans `.env`.
+- `../fluent-bit/christ/` : complément collecte (GeoIP, forward, logs système, métriques USE,
+  enrichissement, mapping `geo_point`) à intégrer par Kenneth.
+- `../docs/rapport/6-catalogue-alertes.md` : section 6 du rapport (matrice, justification des
+  seuils, protocole d'incident).
+
 ## À livrer
 - [ ] **J1** — Créer un serveur/salon Discord d'équipe + webhook ; URL dans `.env` (`DISCORD_WEBHOOK_URL`), **jamais dans Git**
-- [ ] **J3** — `channels/` : canal SMTP → Mailpit et canal webhook → Discord (plugin *Notifications*)
-- [ ] **J3** — 2 premières alertes fonctionnelles (INFRA-01 et SEC-01)
-- [ ] **J4** — `monitors/` : les alertes finales en JSON (rechargées par `scripts/setup.sh`)
+      → `scripts/test-webhook.sh` prêt ; en attente de la création du salon (blocage signalé)
+- [x] **J3** — `channels/` : canal SMTP → Mailpit et canal webhook → Discord (plugin *Notifications*)
+- [x] **J3** — 2 premières alertes fonctionnelles (INFRA-01 et SEC-01)
+- [x] **J4** — `monitors/` : les alertes finales en JSON (rechargées par `setup-alerts.sh`)
 
 | ID | Type | Condition | Seuil | Fenêtre | Sévérité |
 |---|---|---|---|---|---|
@@ -21,9 +35,9 @@
 | SEC-02 | Brute-force login | `/login` + statut 401, **par IP** (bucket-level) | > 20 | 1 min | 2 Haute |
 | *INFRA-03 (bonus)* | Latence | p95 `request_time` | > 1 s | 5 min | 3 |
 
-- [ ] **J4** — Réduction du bruit : fenêtre dans la requête (`now-5m`), fréquence du moniteur, *throttling* (1 notification / 10 min), regroupement par IP
+- [x] **J4** — Réduction du bruit : fenêtre dans la requête (`now-5m`), fréquence du moniteur, *throttling* (1 notification / 10 min), regroupement par IP
 - [ ] *(Bonus)* Détecteur **Anomaly Detection** sur le volume de requêtes
-- [ ] Rapport : **Catalogue des alertes et protocole d'incident** (pour chaque alerte : pourquoi ce seuil, que fait l'analyste quand elle arrive)
+- [x] Rapport : **Catalogue des alertes et protocole d'incident** (`docs/rapport/6-catalogue-alertes.md`)
 
 ## Terminé quand
 Pendant `scenario.sh`, un e-mail arrive dans Mailpit **et** un message dans Discord, avec l'heure, la règle et le détail utile (IP, URL).

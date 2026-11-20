@@ -1,0 +1,6 @@
+filters:
+  - name: geoip2
+    match: nginx.*
+    database: /fluent-bit/geoip/dbip-country-lite.mmdb
+    record: x_forwarded_for
+    output_source: client_geo
