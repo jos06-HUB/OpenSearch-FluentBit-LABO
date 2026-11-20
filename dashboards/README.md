@@ -10,7 +10,7 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
   - **RED** (Nginx/API) : *Rate* req/s · *Errors* % 4xx/5xx · *Duration* p50/p95/p99 de `request_time`
   - **USE** (hôtes) : *Utilization* CPU/RAM/disque · *Saturation* · *Errors*
   - **SLO** proposé : 99 % des requêtes en moins de 500 ms, disponibilité ≥ 99,5 %
-- [ ] **J1** — Maquette papier/Excalidraw des 2 tableaux de bord
+- [x] **J1** — Maquette papier/Excalidraw des 2 tableaux de bord
 - [ ] **J3** — Index patterns : `logs-nginx-*`, `logs-app-*`, `logs-system-*`, `metrics-*`
 - [ ] **J3** — **Vue Direction / Synthèse métier** (Klervie) : disponibilité %, respect du SLO, nb d'incidents sécurité, carte mondiale des visiteurs, gros chiffres vert/orange/rouge
 - [ ] **J3** — **Vue Exploitation / Technique** (Jerry) : req/s par service, codes HTTP dans le temps, latence p95, top 10 IP, top URL, top User-Agents, requêtes suspectes, carte des attaquants, CPU/RAM, derniers logs d'erreur
