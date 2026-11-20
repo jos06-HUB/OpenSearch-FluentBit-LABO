@@ -1,15 +1,15 @@
 {
   "config_id": "smtp-mailpit",
-  "name": "smtp-mailpit",
-  "description": "Compte SMTP local Mailpit pour les notifications d'alerte du groupe 5",
   "config": {
-    "email_account": {
-      "sender": "alerting@groupe5.local",
+    "name": "smtp-mailpit",
+    "description": "Compte SMTP local Mailpit pour les notifications d'alerte du groupe 5",
+    "config_type": "smtp_account",
+    "is_enabled": true,
+    "smtp_account": {
       "host": "mailpit",
       "port": 1025,
       "method": "none",
-      "username": "",
-      "password": ""
+      "from_address": "alerting@groupe5.local"
     }
   }
 }

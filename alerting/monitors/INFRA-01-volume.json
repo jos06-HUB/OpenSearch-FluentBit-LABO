@@ -54,8 +54,9 @@
         {
           "name": "Mail a Mailpit",
           "destination_id": "channel-mailpit",
+          "subject_template": { "source": "[G5] {{ctx.monitor.name}}", "lang": "mustache" },
           "message_template": {
-            "source": "ALERTE INFRA-01 : {{ctx.results[0].aggregations.total.value}} requetes en 1 minute (seuil 2000). Fenetre : now-1m. Severity 1 (critique).",
+            "source": "ALERTE INFRA-01 : {{ctx.results.0.aggregations.total.value}} requetes en 1 minute (seuil 2000). Fenetre : now-1m. Severity 1 (critique).",
             "lang": "mustache"
           },
           "throttle_enabled": true,
@@ -68,7 +69,7 @@
           "name": "Message Discord",
           "destination_id": "channel-discord",
           "message_template": {
-            "source": "{\"content\":\"ALERTE INFRA-01 (critique) : {{ctx.results[0].aggregations.total.value}} requetes/min, seuil 2000. Verifier Discover et le dashboard Vue Exploitation.\"}",
+            "source": "{\"content\":\"ALERTE INFRA-01 (critique) : {{ctx.results.0.aggregations.total.value}} requetes/min, seuil 2000. Verifier Discover et le dashboard Vue Exploitation.\"}",
             "lang": "mustache"
           },
           "throttle_enabled": true,

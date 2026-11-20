@@ -64,8 +64,9 @@
         {
           "name": "Mail a Mailpit",
           "destination_id": "channel-mailpit",
+          "subject_template": { "source": "[G5] {{ctx.monitor.name}}", "lang": "mustache" },
           "message_template": {
-            "source": "ALERTE INFRA-02 : {{ctx.results[0].aggregations.errors_5xx.doc_count}} erreurs 5xx sur {{ctx.results[0].aggregations.total.value}} requetes (seuil 5%). Fenetre : now-5m. Severity 2 (haute).",
+            "source": "ALERTE INFRA-02 : {{ctx.results.0.aggregations.errors_5xx.doc_count}} erreurs 5xx sur {{ctx.results.0.aggregations.total.value}} requetes (seuil 5%). Fenetre : now-5m. Severity 2 (haute).",
             "lang": "mustache"
           },
           "throttle_enabled": true,

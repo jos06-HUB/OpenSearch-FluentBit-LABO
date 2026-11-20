@@ -1,16 +1,14 @@
 {
   "config_id": "channel-mailpit",
-  "name": "channel-mailpit",
-  "description": "Canal e-mail vers Mailpit (boite locale http://localhost:8025)",
   "config": {
     "name": "channel-mailpit",
-    "description": "E-mail des alertes au SOC du groupe 5",
+    "description": "E-mail des alertes au SOC du groupe 5 (boite locale http://localhost:8025)",
+    "config_type": "email",
+    "is_enabled": true,
     "email": {
       "email_account_id": "smtp-mailpit",
-      "recipient_list": [
-        "${ALERT_EMAIL_TO}"
-      ],
-      "message": "<h3>{{ctx.monitor.name}}</h3><p>{{ctx.trigger.name}}</p><p>{{ctx.message}}</p>"
+      "recipient_list": [{ "recipient": "${ALERT_EMAIL_TO}" }],
+      "email_group_id_list": []
     }
   }
 }
