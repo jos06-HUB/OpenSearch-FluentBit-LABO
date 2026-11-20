@@ -10,7 +10,6 @@
 #  Prochaines étapes :
 #    J2 Kenneth      : service "fluent-bit"
 #    J2 Marlyse      : certificats maison (gen-certs.sh) + HTTPS Dashboards + comptes dédiés
-#    J3 Gille-Christ : service "attacker"
 #    J4 Précieux     : service "setup" (provisioning as code)
 # =====================================================================
 
@@ -151,6 +150,32 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Attaquant (rôle 6) — profil "attack" : NE démarre PAS avec "up -d"
+  #  Lancer : docker compose --profile attack run --rm attacker ./scenario.sh
+  # ------------------------------------------------------------------
+  attacker:
+    build:
+      context: .
+      dockerfile: attacker/Dockerfile
+    image: g5-attacker:local
+    container_name: g5-attacker
+    profiles: ["attack"]
+    networks: [dmz]
+    environment:
+      BASE_URL: http://nginx
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
+    volumes:
+      - ./scenario.sh:/workspace/scenario.sh:ro
+      - ./scripts/traffic.sh:/workspace/traffic.sh:ro
+    depends_on:
+      nginx:
+        condition: service_healthy
+    mem_limit: 256m
+    command: ["sleep", "infinity"]
+    restart: "no"
     logging: *default-logging
 
   # ------------------------------------------------------------------
