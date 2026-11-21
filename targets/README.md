@@ -11,12 +11,12 @@
 - `db/` : PostgreSQL (scripts `.sql` de ce dossier exécutés au premier démarrage)
 
 ## À livrer
-- [ ] **J1** — `api/` : petite API (Flask ou Node) + `Dockerfile`, routes :
+- [x] **J1** — `api/` : petite API (Flask ou Node) + `Dockerfile`, routes :
   - `GET /health`
   - `POST /login` (401 si mauvais identifiants → nécessaire pour le brute-force)
   - `GET /products?search=...` (requête SQL vers PostgreSQL → cible de l'injection SQL)
   - logs applicatifs en **JSON** sur la sortie standard (niveau, route, utilisateur, durée SQL)
-- [ ] **J1** — `db/init.sql` : tables `users`, `products` + données de test
+- [x] **J1** — `db/init.sql` : tables `users`, `products` + données de test
 - [x] **J1** — `nginx/nginx.conf` : `proxy_pass` vers l'API, `real_ip_header X-Forwarded-For` (pour que la GeoIP voie des IP publiques)
 - [x] **J1** — Service `api` dans `docker-compose.yml` (réseau `backend`, healthcheck) — à valider avec Précieux
 - [ ] **J5** — `docs/recette.md` : checklist de tests (démarrage, logs, dashboards, 4 alertes, mail reçu)
