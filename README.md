@@ -95,7 +95,7 @@ Règles de travail sur le dépôt : [docs/CONTRIBUER.md](docs/CONTRIBUER.md).
 - [x] Socle Docker Compose : OpenSearch + Dashboards + Nginx (logs JSON) + PostgreSQL + Mailpit
 - [x] Secrets hors du dépôt (`.env.example`), mot de passe admin fort obligatoire
 - [x] Pré-vérification de la machine (`scripts/preflight.sh`)
-- [ ] Application cible derrière Nginx
+- [x] Application cible derrière Nginx
 - [ ] Collecte Fluent Bit → OpenSearch (Nginx, application, système, GeoIP)
 - [ ] Certificats TLS maison, HTTPS Dashboards, comptes et rôles dédiés
 - [ ] Tableaux de bord « Vue Direction » et « Vue Exploitation »
