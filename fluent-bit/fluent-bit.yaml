@@ -1,0 +1,53 @@
+# =====================================================================
+#  Fluent Bit 5.1.5 — configuration de collecte (Groupe 5)
+#
+#  Squelette posé par Précieux pour intégrer le service dans Docker Compose :
+#    - lecture des logs d'accès Nginx (JSON) avec reprise après redémarrage ;
+#    - sortie "stdout" provisoire pour vérifier que la lecture fonctionne.
+#
+#  À compléter par Kenneth (J2) : remplacer la sortie stdout par la sortie
+#  "opensearch" (index logs-nginx-AAAA.MM.JJ). Les variables d'environnement
+#  OPENSEARCH_HOST, OPENSEARCH_PORT, OPENSEARCH_USER et OPENSEARCH_PASSWORD
+#  sont déjà fournies par docker-compose.yml : les utiliser avec ${NOM}.
+#  Snippets de Christ (J3) : voir fluent-bit/christ/.
+# =====================================================================
+
+service:
+  flush: 1
+  log_level: info
+  # Serveur HTTP interne : santé et métriques du pipeline (port 2020)
+  http_server: on
+  http_listen: 0.0.0.0
+  http_port: 2020
+  health_check: on
+  # Tampon sur disque : aucune perte si OpenSearch est indisponible
+  storage.path: /var/fluent-bit/storage
+  storage.sync: normal
+  storage.backlog.mem_limit: 16M
+
+parsers:
+  # Nginx écrit déjà une ligne JSON par requête (log_format json_logs)
+  - name: nginx_json
+    format: json
+    time_key: time
+    time_format: "%Y-%m-%dT%H:%M:%S%z"
+    time_keep: on
+
+pipeline:
+  inputs:
+    - name: tail
+      tag: nginx.access
+      path: /var/log/nginx/access.json
+      parser: nginx_json
+      # Position de lecture mémorisée : pas de doublons après un redémarrage
+      db: /var/fluent-bit/storage/tail-nginx.db
+      read_from_head: true
+      storage.type: filesystem
+      mem_buf_limit: 16M
+
+  outputs:
+    # PROVISOIRE : affiche chaque log dans "docker compose logs fluent-bit".
+    # Kenneth remplace ce bloc par la sortie opensearch.
+    - name: stdout
+      match: "*"
+      format: json_lines
