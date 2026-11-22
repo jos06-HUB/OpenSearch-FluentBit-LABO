@@ -59,8 +59,6 @@ pipeline:
       time_key: "@timestamp"
       # OpenSearch 2+ n'a plus de "type" de document
       suppress_type_name: on
-      # Identifiant calculé à partir du contenu : un renvoi après erreur ne crée pas de doublon
-      generate_id: on
       # Chiffrement : OpenSearch n'accepte que HTTPS.
       # PROVISOIRE : vérification du certificat désactivée tant que les certificats de démo
       # sont en place. Dès que la CA de Marlyse existe (J2) : tls.verify on + tls.ca_file.
