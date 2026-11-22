@@ -1,14 +1,13 @@
 # =====================================================================
 #  Fluent Bit 5.1.5 — configuration de collecte (Groupe 5)
 #
-#  Squelette posé par Précieux pour intégrer le service dans Docker Compose :
+#  Squelette du service : Précieux · Sortie OpenSearch : Kenneth (J2)
 #    - lecture des logs d'accès Nginx (JSON) avec reprise après redémarrage ;
-#    - sortie "stdout" provisoire pour vérifier que la lecture fonctionne.
-#
-#  À compléter par Kenneth (J2) : remplacer la sortie stdout par la sortie
-#  "opensearch" (index logs-nginx-AAAA.MM.JJ). Les variables d'environnement
-#  OPENSEARCH_HOST, OPENSEARCH_PORT, OPENSEARCH_USER et OPENSEARCH_PASSWORD
-#  sont déjà fournies par docker-compose.yml : les utiliser avec ${NOM}.
+#    - envoi vers OpenSearch dans l'index logs-nginx-AAAA.MM.JJ (HTTPS).
+#  Les variables OPENSEARCH_HOST, OPENSEARCH_PORT, OPENSEARCH_USER et
+#  OPENSEARCH_PASSWORD sont fournies par docker-compose.yml.
+#  Les types des champs sont fixés par templates/logs-nginx.json (à charger AVANT
+#  le premier envoi : voir templates/README.md).
 #  Snippets de Christ (J3) : voir fluent-bit/christ/.
 # =====================================================================
 
@@ -46,8 +45,31 @@ pipeline:
       mem_buf_limit: 16M
 
   outputs:
-    # PROVISOIRE : affiche chaque log dans "docker compose logs fluent-bit".
-    # Kenneth remplace ce bloc par la sortie opensearch.
-    - name: stdout
-      match: "*"
-      format: json_lines
+    # Logs Nginx -> OpenSearch, un index par jour : logs-nginx-AAAA.MM.JJ
+    - name: opensearch
+      match: nginx.access
+      host: ${OPENSEARCH_HOST}
+      port: ${OPENSEARCH_PORT}
+      http_user: ${OPENSEARCH_USER}
+      http_passwd: ${OPENSEARCH_PASSWORD}
+      # Nom d'index daté + champ de temps @timestamp (rempli à partir du champ "time" de Nginx)
+      logstash_format: on
+      logstash_prefix: logs-nginx
+      logstash_dateformat: "%Y.%m.%d"
+      time_key: "@timestamp"
+      # OpenSearch 2+ n'a plus de "type" de document
+      suppress_type_name: on
+      # Identifiant calculé à partir du contenu : un renvoi après erreur ne crée pas de doublon
+      generate_id: on
+      # Chiffrement : OpenSearch n'accepte que HTTPS.
+      # PROVISOIRE : vérification du certificat désactivée tant que les certificats de démo
+      # sont en place. Dès que la CA de Marlyse existe (J2) : tls.verify on + tls.ca_file.
+      tls: on
+      tls.verify: off
+      # Fiabilité : jusqu'à 10 nouvelles tentatives, tampon disque limité à 256 Mo
+      # (storage.path du service + storage.type filesystem de l'input)
+      retry_limit: 10
+      storage.total_limit_size: 256M
+      # En cas de rejet par OpenSearch, la raison exacte apparaît dans les logs de Fluent Bit
+      trace_error: on
+      buffer_size: 512KB
