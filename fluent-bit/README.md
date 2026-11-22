@@ -12,8 +12,10 @@ Champs : `time`, `client_ip`, `x_forwarded_for`, `method`, `uri`, `status`, `byt
 
 ## À livrer
 - [x] **J2** — Service `fluent-bit` dans `docker-compose.yml` (image `fluent/fluent-bit:5.1.5`, réseau `monitoring`, volume `nginx_logs` en lecture seule) — fait par Précieux : squelette `fluent-bit.yaml` (lecture Nginx + sortie `stdout` provisoire), tampon disque, santé sur `127.0.0.1:2020`
-- [ ] **J2** — `fluent-bit.yaml` : input `tail` sur `access.json` + parser JSON + output `opensearch` → index `logs-nginx-AAAA.MM.JJ`
+- [x] **J2** — `fluent-bit.yaml` : input `tail` sur `access.json` + parser JSON + output `opensearch` → index `logs-nginx-AAAA.MM.JJ`
 - [ ] **J2** — Output OpenSearch : `tls On`, vérification de la CA, utilisateur `fluentbit_writer` (avec Marlyse), `Suppress_Type_Name On`, `Retry_Limit`, buffer disque (`storage.path`)
+  - Fait (Kenneth) : `tls on`, `suppress_type_name on`, `retry_limit 10`, tampon disque 256 Mo. Pas de `generate_id` : il donne le même identifiant à deux visites identiques dans la même seconde, et OpenSearch n'en garde qu'une (perte de logs pendant le DoS)
+  - Reste (avec Christ, dès les certificats et le compte de Marlyse) : `tls.verify on` + `tls.ca_file`, compte `fluentbit_writer` dans `.env`
 - [ ] **J3** — Filtre `geoip2` sur l'IP client (base libre DB-IP Lite `.mmdb` dans `geoip/`, non versionnée — script de téléchargement)
 - [ ] **J3** — Input `forward` (24224) : logs de l'API et de la BDD via `logging: driver: fluentd` → `logs-app-*`
 - [ ] **J3** — Logs système de l'hôte (`/var/log/auth.log`, `syslog`) en lecture seule → `logs-system-*`

@@ -1,0 +1,46 @@
+{
+  "index_patterns": ["logs-nginx-*"],
+  "priority": 100,
+  "_meta": {
+    "description": "Logs d'accès Nginx envoyés par Fluent Bit (Groupe 5)"
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp":             { "type": "date" },
+        "time":                   { "type": "date" },
+        "client_ip":              { "type": "ip" },
+        "x_forwarded_for":        { "type": "keyword" },
+        "method":                 { "type": "keyword" },
+        "uri": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 2048 } }
+        },
+        "protocol":               { "type": "keyword" },
+        "status":                 { "type": "integer" },
+        "bytes_sent":             { "type": "long" },
+        "request_time":           { "type": "float" },
+        "upstream_response_time": { "type": "keyword" },
+        "referer":                { "type": "keyword", "ignore_above": 2048 },
+        "user_agent": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+        },
+        "host":                   { "type": "keyword" },
+        "client_geo": {
+          "properties": {
+            "country_name":     { "type": "keyword" },
+            "country_iso_code": { "type": "keyword" },
+            "city_name":        { "type": "keyword" },
+            "location":         { "type": "geo_point" }
+          }
+        }
+      }
+    }
+  }
+}
