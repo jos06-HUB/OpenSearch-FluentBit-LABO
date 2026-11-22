@@ -11,7 +11,7 @@ Nginx écrit ses logs d'accès en **JSON** dans le volume `nginx_logs` (`/var/lo
 Champs : `time`, `client_ip`, `x_forwarded_for`, `method`, `uri`, `status`, `bytes_sent`, `request_time`, `upstream_response_time`, `user_agent`…
 
 ## À livrer
-- [ ] **J2** — Service `fluent-bit` dans `docker-compose.yml` (image `fluent/fluent-bit:5.1.5`, réseau `monitoring`, volume `nginx_logs` en lecture seule)
+- [x] **J2** — Service `fluent-bit` dans `docker-compose.yml` (image `fluent/fluent-bit:5.1.5`, réseau `monitoring`, volume `nginx_logs` en lecture seule) — fait par Précieux : squelette `fluent-bit.yaml` (lecture Nginx + sortie `stdout` provisoire), tampon disque, santé sur `127.0.0.1:2020`
 - [ ] **J2** — `fluent-bit.yaml` : input `tail` sur `access.json` + parser JSON + output `opensearch` → index `logs-nginx-AAAA.MM.JJ`
 - [ ] **J2** — Output OpenSearch : `tls On`, vérification de la CA, utilisateur `fluentbit_writer` (avec Marlyse), `Suppress_Type_Name On`, `Retry_Limit`, buffer disque (`storage.path`)
 - [ ] **J3** — Filtre `geoip2` sur l'IP client (base libre DB-IP Lite `.mmdb` dans `geoip/`, non versionnée — script de téléchargement)

@@ -8,7 +8,7 @@
 #    monitoring : opensearch, dashboards, fluent-bit, mailpit
 #
 #  Prochaines étapes :
-#    J2 Kenneth      : service "fluent-bit"
+#    J2 Kenneth      : sortie OpenSearch dans fluent-bit/fluent-bit.yaml
 #    J2 Marlyse      : certificats maison (gen-certs.sh) + HTTPS Dashboards + comptes dédiés
 #    J4 Précieux     : service "setup" (provisioning as code)
 # =====================================================================
@@ -75,6 +75,37 @@ services:
       timeout: 10s
       retries: 20
       start_period: 60s
+    restart: unless-stopped
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
+  #  Fluent Bit — collecte des logs et envoi vers OpenSearch (rôle 3)
+  #  Image "distroless" (ni shell ni curl) : pas de healthcheck Docker,
+  #  la santé se lit sur http://127.0.0.1:2020/api/v1/health
+  # ------------------------------------------------------------------
+  fluent-bit:
+    image: fluent/fluent-bit:5.1.5
+    container_name: g5-fluent-bit
+    command: ["/fluent-bit/bin/fluent-bit", "-c", "/fluent-bit/etc/fluent-bit.yaml"]
+    environment:
+      OPENSEARCH_HOST: opensearch
+      OPENSEARCH_PORT: "9200"
+      # Provisoire : compte admin tant que Marlyse n'a pas créé "fluentbit_writer" (J2)
+      OPENSEARCH_USER: ${FLUENTBIT_OS_USER:-admin}
+      OPENSEARCH_PASSWORD: ${FLUENTBIT_OS_PASSWORD:-${OPENSEARCH_INITIAL_ADMIN_PASSWORD}}
+    volumes:
+      - ./fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml:ro
+      - nginx_logs:/var/log/nginx:ro              # logs Nginx en lecture seule
+      - fluentbit_storage:/var/fluent-bit/storage # tampon disque + position de lecture
+    ports:
+      - "127.0.0.1:2020:2020"   # santé et métriques du pipeline, machine hôte uniquement
+    mem_limit: 256m
+    networks: [monitoring]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      nginx:
+        condition: service_started
     restart: unless-stopped
     logging: *default-logging
 
@@ -200,3 +231,4 @@ volumes:
   opensearch_data:
   db_data:
   nginx_logs:
+  fluentbit_storage:
