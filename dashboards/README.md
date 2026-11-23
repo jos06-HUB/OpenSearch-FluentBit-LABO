@@ -11,12 +11,13 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
   - **USE** (hôtes) : *Utilization* CPU/RAM/disque · *Saturation* · *Errors*
   - **SLO** proposé : 99 % des requêtes en moins de 500 ms, disponibilité ≥ 99,5 %
 - [x] **J1** — Maquette papier/Excalidraw des 2 tableaux de bord
-- [ ] **J3** — Index patterns : `logs-nginx-*`, `logs-app-*`, `logs-system-*`, `metrics-*`
+- [x] **J2** — Premier index pattern `logs-nginx-*` (champ de temps `@timestamp`) sur l'index réel `logs-nginx-2026.11.23`, et premier panneau de la Vue Exploitation : « Codes HTTP dans le temps » (`count(*)` par `status`, histogramme de dates sur `@timestamp`). Objets exportés dans `saved_objects/vue-exploitation.ndjson`
+- [ ] **J3** — Index patterns : `logs-nginx-*` **fait**, restent `logs-app-*`, `logs-system-*`, `metrics-*`
 - [ ] **J3** — **Vue Direction / Synthèse métier** (Klervie) : disponibilité %, respect du SLO, nb d'incidents sécurité, carte mondiale des visiteurs, gros chiffres vert/orange/rouge
-- [ ] **J3** — **Vue Exploitation / Technique** (Jerry) : req/s par service, codes HTTP dans le temps, latence p95, top 10 IP, top URL, top User-Agents, requêtes suspectes, carte des attaquants, CPU/RAM, derniers logs d'erreur
+- [ ] **J3** — **Vue Exploitation / Technique** (Jerry) : req/s par service, codes HTTP dans le temps **fait**, latence p95, top 10 IP, top URL, top User-Agents, requêtes suspectes, carte des attaquants, CPU/RAM, derniers logs d'erreur
 - [ ] **J4** — Recherches sauvegardées pour la démo (ex. `uri:*UNION*SELECT*`, `user_agent:*sqlmap*`)
-- [ ] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson` (rechargés par `scripts/setup.sh`)
-- [ ] Rapport : **Justification des dashboards** (une capture + une phrase de justification par panneau)
+- [ ] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson` (rechargés par `scripts/setup.sh`) : l'export J2 existe déjà (`saved_objects/vue-exploitation.ndjson`, 3 objets avec références), le rechargement automatique reste à écrire
+- [ ] Rapport : **Justification des dashboards** (une capture + une phrase de justification par panneau) : la partie Vue Exploitation est rédigée dans `docs/rapport/5-justification-dashboards.md`, la partie Vue Direction reste à Klervie
 
 ## Terminé quand
 Après `docker compose down -v && docker compose up -d`, les 2 tableaux de bord réapparaissent **sans rien refaire à la main**,
