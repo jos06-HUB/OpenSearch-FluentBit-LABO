@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport partiel — Catalogue des alertes et protocole d'incident</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; @bottom-center { content: "Groupe 5 — OpenSearch + Fluent Bit  ·  page " counter(page); font-size: 8pt; color: #777; } }
+* { box-sizing: border-box; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; line-height: 1.5; color: #1b2430; margin: 0; }
+h1 { font-size: 22pt; color: #0b3d66; margin: 0 0 6pt 0; }
+h2 { font-size: 13pt; color: #0b3d66; border-bottom: 2px solid #2b7cb9; padding-bottom: 3pt; margin: 18pt 0 8pt 0; }
+h3 { font-size: 10.5pt; color: #145a86; margin: 12pt 0 4pt 0; }
+p { margin: 4pt 0 7pt 0; }
+small { color: #666; }
+.cover { text-align: center; padding: 34mm 0 20mm 0; border-bottom: 4px solid #2b7cb9; margin-bottom: 14pt; }
+.cover .kicker { font-size: 11pt; color: #2b7cb9; letter-spacing: 1.5pt; text-transform: uppercase; }
+.cover .sub { font-size: 12pt; color: #444; margin-top: 8pt; }
+.cover .meta { margin-top: 18pt; font-size: 10pt; color: #555; }
+table { width: 100%; border-collapse: collapse; margin: 7pt 0 11pt 0; font-size: 8.6pt; }
+th { background: #0b3d66; color: #fff; text-align: left; padding: 5pt 6pt; font-weight: bold; }
+td { border: 1px solid #ccd6df; padding: 4pt 6pt; vertical-align: top; }
+tr:nth-child(even) td { background: #f2f6fa; }
+pre { background: #f3f6f9; border-left: 3px solid #2b7cb9; padding: 7pt 9pt; font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; white-space: pre-wrap; line-height: 1.35; margin: 6pt 0 10pt 0; }
+.callout { background: #eef6fc; border: 1px solid #b7d5ea; padding: 7pt 9pt; margin: 8pt 0; font-size: 9pt; }
+.warn { background: #fff8e8; border-color: #e8c878; }
+.schema { margin: 8pt 0 12pt 0; text-align: center; }
+.schema .row { display: table; width: 100%; border-spacing: 4pt; margin: 3pt 0; }
+.schema .cell { display: table-cell; border: 1px solid #2b7cb9; background: #eef6fc; padding: 5pt 4pt; text-align: center; font-size: 8pt; border-radius: 3pt; vertical-align: middle; }
+.schema .cell.dark { background: #0b3d66; color: #fff; border-color: #0b3d66; }
+.schema .cell.green { background: #e8f5e9; border-color: #3d9140; }
+.schema .cell.orange { background: #fff3e0; border-color: #e08b1e; }
+.schema .arrow { display: table-cell; width: 22pt; text-align: center; color: #2b7cb9; font-size: 13pt; }
+.schema .caption { font-size: 8pt; color: #666; font-style: italic; margin-top: 3pt; }
+.steps { counter-reset: step; margin: 8pt 0; }
+.step { position: relative; padding: 5pt 8pt 5pt 30pt; margin: 3pt 0; background: #f5f8fb; border-left: 3px solid #2b7cb9; font-size: 9pt; }
+.step:before { counter-increment: step; content: counter(step); position: absolute; left: 8pt; top: 5pt; width: 15pt; height: 15pt; background: #0b3d66; color: #fff; border-radius: 50%; text-align: center; font-size: 8pt; line-height: 15pt; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #f3f6f9; padding: 0 2pt; }
+li { margin: 2pt 0; }
+.pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Projet d'expertise Monitoring &amp; Observabilité — Groupe 5</div>
+  <h1>Catalogue des alertes<br>et protocole d'incident</h1>
+  <div class="sub">Section 6 du rapport technique — OpenSearch + Fluent Bit</div>
+  <div class="meta">
+    <b>Rédacteur :</b> TOBOULA Christ — Responsable Alerting &amp; Notifications<br>
+    <b>Binôme :</b> CHETANGNI Kenneth (collecte) &nbsp;·&nbsp; <b>Secours :</b> BOUKARI Marlyse<br>
+    <b>Compte GitHub :</b> Christ-0910 &nbsp;·&nbsp; <b>Livrable :</b> PR #9<br>
+    IFRI — Université d'Abomey-Calavi · L3 Sécurité Informatique &amp; SI · 2026-2027
+  </div>
+</div>
+
+<div class="callout">
+<b>Synthèse.</b> Quatre règles d'alerte (2 infrastructure, 2 sécurité) portent sur l'index
+<code>logs-nginx-*</code>. Elles sont notifiées par deux canaux complémentaires — Mailpit
+(e-mail local) et un webhook Discord (salon d'équipe) — et produites entièrement sous forme
+de code (<code>alerting/monitors/*.json</code>). Le protocole d'incident en six étapes relie
+chaque alerte à une recherche sauvegardée et à une action d'analyste.
+</div>
+
+<h2>6.1 — Architecture de la chaîne d'alerte</h2>
+
+<div class="schema">
+  <div class="row">
+    <div class="cell">nginx<br><small>logs JSON</small></div><div class="arrow">→</div>
+    <div class="cell">Fluent Bit<br><small>parse + GeoIP</small></div><div class="arrow">→</div>
+    <div class="cell dark">OpenSearch<br><small>logs-nginx-*</small></div><div class="arrow">→</div>
+    <div class="cell green">Plugin Alerting<br><small>4 moniteurs</small></div>
+  </div>
+  <div class="row">
+    <div class="cell" colspan="3"></div><div class="arrow">↙</div><div class="arrow">↘</div>
+  </div>
+  <div class="row">
+    <div class="cell" colspan="3"></div>
+    <div class="cell orange">Mailpit :8025<br><small>e-mail SOC</small></div>
+    <div class="cell orange">Discord<br><small>webhook</small></div>
+  </div>
+  <div class="caption">Figure 1 — Du log brut à la notification reçue. Les seuils sont identiques dans les dashboards.</div>
+</div>
+
+<p>Le plugin d'alerting d'OpenSearch évalue les moniteurs selon une fréquence (1 ou 5 minutes).
+Chaque moniteur exécute une requête sur une fenêtre glissante, évalue une condition Painless,
+puis déclenche ses actions. La valeur ajoutée du rôle n'est pas seulement la création des
+règles : c'est la <b>garantie que l'alerte parvienne à un humain</b>, d'où les deux canaux et
+le script de test <code>test-webhook.sh</code>.</p>
+
+<h2>6.2 — Matrice des alertes</h2>
+
+<table>
+<tr><th>ID</th><th>Famille</th><th>Condition</th><th>Seuil</th><th>Fenêtre</th><th>Fréquence</th><th>Sévérité</th></tr>
+<tr><td><b>INFRA-01</b></td><td>Infrastructure</td><td><code>count(*)</code> toutes requêtes</td><td>&gt; 2 000 / min</td><td>1 min</td><td>1 min</td><td>1 — Critique</td></tr>
+<tr><td><b>INFRA-02</b></td><td>Infrastructure</td><td><code>5xx / total</code></td><td>&gt; 5 %</td><td>5 min</td><td>5 min</td><td>2 — Haute</td></tr>
+<tr><td><b>SEC-01</b></td><td>Sécurité</td><td><code>UNION</code>, <code>SELECT</code>, <code>1=1</code>, <code>SLEEP</code>, <code>information_schema</code> ou UA <code>sqlmap</code></td><td>≥ 5</td><td>1 min</td><td>1 min</td><td>1 — Critique</td></tr>
+<tr><td><b>SEC-02</b></td><td>Sécurité</td><td><code>/login</code> + <code>401</code>, groupé par <code>client_ip</code></td><td>&gt; 20 / IP</td><td>1 min</td><td>1 min</td><td>2 — Haute</td></tr>
+</table>
+
+<p>Une alerte bonus <b>INFRA-03</b> (p95 <code>request_time</code> &gt; 1 s sur 5 min, sévérité 3)
+est documentée dans <code>dashboards/indicateurs.md</code> mais non activée dans le lot initial :
+elle exigerait un volume de latence suffisant pour éviter les faux positifs.</p>
+
+<h2>6.3 — Justification des seuils</h2>
+
+<table>
+<tr><th>Alerte</th><th>Raison du seuil</th><th>Comportement en fonctionnement normal</th></tr>
+<tr><td>INFRA-01</td><td><code>traffic.sh</code> génère 2 req/s = 120 req/min. Le seuil 2 000 laisse un facteur 16 ; la rafale de <code>scenario.sh</code> (30 000 requêtes en &lt; 30 s) le franchit largement.</td><td>Aucune alerte, même pendant les tests de l'équipe.</td></tr>
+<tr><td>INFRA-02</td><td>Un ratio (et non un compte absolu) permet de détecter une cascade d'erreurs même sur un service peu trafiqué. La fenêtre de 5 min absorbe les erreurs isolées du développement.</td><td>Quelques 500 isolés ne déclenchent rien.</td></tr>
+<tr><td>SEC-01</td><td>Une requête contenant <code>SELECT</code> peut être légitime. Cinq occurrences en une minute caractérisent un scan ; l'UA <code>sqlmap</code> couvre le cas d'un attaquant discret.</td><td>Recherches produits classiques sans effet.</td></tr>
+<tr><td>SEC-02</td><td>20 échecs répartis sur 20 utilisateurs sont normaux ; 20 échecs depuis <b>une seule IP</b> sont une attaque. L'agrégation <code>terms</code> sur <code>client_ip</code> teste le bucket le plus rempli.</td><td>Logins manuels infructueux sans alerte.</td></tr>
+</table>
+
+<h2>6.4 — Réduction du bruit : quatre mécanismes</h2>
+
+<div class="schema">
+  <div class="row">
+    <div class="cell">Fenêtre <code>now-1m</code><br><small>ou now-5m</small></div><div class="arrow">+</div>
+    <div class="cell">Fréquence<br><small>1 / 5 min</small></div><div class="arrow">+</div>
+    <div class="cell">Group by IP<br><small>SEC-02</small></div><div class="arrow">+</div>
+    <div class="cell dark">Throttle 10 min<br><small>sur chaque action</small></div>
+  </div>
+  <div class="caption">Figure 2 — OpenSearch n'a pas de clause <code>for:</code> : la persistance est obtenue par cette combinaison.</div>
+</div>
+
+<p>Le throttling est le mécanisme décisif : pendant une attaque de plusieurs minutes, l'analyste
+reçoit <b>une</b> notification au début, puis un rappel 10 minutes plus tard si l'incident dure.
+Sans lui, le salon Discord serait inondé de messages identiques et l'alerte perdrait sa valeur.</p>
+
+<h2 class="pagebreak">6.5 — Implémentation « Monitoring as Code »</h2>
+
+<table>
+<tr><th>Fichier</th><th>Rôle</th></tr>
+<tr><td><code>channels/email-account-mailpit.json</code></td><td>Compte SMTP <code>mailpit:1025</code>, aucun secret.</td></tr>
+<tr><td><code>channels/email-channel-mailpit.json</code></td><td>Canal e-mail vers <code>ALERT_EMAIL_TO</code>.</td></tr>
+<tr><td><code>channels/webhook-channel-discord.json</code></td><td>Placeholder <code>${DISCORD_WEBHOOK_URL}</code> substitué à l'exécution.</td></tr>
+<tr><td><code>monitors/*.json</code></td><td>Les 4 requêtes, conditions Painless et actions.</td></tr>
+<tr><td><code>scripts/setup-alerts.sh</code></td><td>PUT des configs avec repli POST à la création ; recherche <code>_search</code> puis POST/PUT des moniteurs par nom. Masque les secrets.</td></tr>
+<tr><td><code>scripts/test-webhook.sh</code></td><td>Message de test vers Discord, URL lue dans <code>.env</code>.</td></tr>
+</table>
+
+<div class="callout warn">
+<b>Règle de sécurité respectée :</b> aucune URL de webhook, aucun mot de passe et aucune
+adresse e-mail réelle ne sont versionnés. Les valeurs proviennent de <code>.env</code>
+(non suivi par Git) et sont injectées par <code>jq</code> juste avant l'appel à l'API.
+</div>
+
+<h3>Commandes de mise en œuvre</h3>
+<pre>./alerting/scripts/setup-alerts.sh      # charge ou met à jour les canaux et les 4 moniteurs
+./alerting/scripts/test-webhook.sh       # vérifie la réception sur Discord
+# puis : Dashboards → Alerting → Monitors, puis Notifications → Channels</pre>
+
+<h2>6.6 — Protocole d'incident</h2>
+
+<div class="steps">
+<div class="step"><b>Réception.</b> Notification dans Mailpit et sur Discord : ID de l'alerte, sévérité, valeur mesurée, seuil.</div>
+<div class="step"><b>Qualification (≤ 2 min).</b> Ouvrir la recherche sauvegardée correspondante (03 - SQLi, 06 - Brute-force, 02 - Erreurs 5xx) et relever IP, URI, User-Agent, heure du premier événement.</div>
+<div class="step"><b>Confirmation.</b> Exclure une opération légitime (déploiement, test de charge). Le trafic de <code>traffic.sh</code> doit rester sous le seuil.</div>
+<div class="step"><b>Containment.</b> Bloquer l'IP source (ex. <code>185.220.101.5</code>), limiter le débit sur <code>/login</code>.</div>
+<div class="step"><b>Rétablissement.</b> Confirmer la baisse du volume dans la Vue Exploitation et l'absence de nouvelle notification après 10 min.</div>
+<div class="step"><b>Post-mortem.</b> Renseigner la chronologie dans la section 7, conserver les captures <code>gille-04</code> et <code>gille-05</code>, ajuster le seuil si un faux positif s'est produit.</div>
+</div>
+
+<h2>6.7 — Démonstration pendant l'Épreuve du feu</h2>
+
+<div class="schema">
+  <div class="row">
+    <div class="cell">scenario.sh<br><small>Gille-Christ</small></div><div class="arrow">→</div>
+    <div class="cell">INFRA-01<br><small>30 000 req</small></div><div class="arrow">→</div>
+    <div class="cell">SEC-01<br><small>SQLi</small></div><div class="arrow">→</div>
+    <div class="cell">SEC-02<br><small>401 × 40</small></div>
+  </div>
+  <div class="caption">Figure 3 — Le scénario exerce trois alertes en moins de deux minutes ; la démo se termine par l'ouverture de Mailpit et de Discord.</div>
+</div>
+
+<p>INFRA-02 est validée séparément (quelques erreurs 500) ou en montrant le moniteur dans
+l'interface si le scénario ne génère pas assez de 5xx. Cette complémentarité est voulue :
+la démonstration prouve que l'alerte n'est pas seulement <i>configurée</i>, elle est <i>reçue</i>.</p>
+
+<h2>6.8 — Limites et dépendances</h2>
+<ul>
+<li>Les alertes supposent le typage correct des champs par Fluent Bit : <code>status</code> en <b>integer</b>, <code>uri.keyword</code>, <code>client_ip</code> en <b>ip</b>. Un champ mal typé rend la requête silencieuse.</li>
+<li>L'IP attaquante est simulée dans <code>X-Forwarded-For</code>. Nginx applique <code>real_ip</code> (proxys de confiance limités aux réseaux privés Docker) : <code>client_ip</code>, agrégé par SEC-02, contient donc l'IP publique simulée, ce qui a été vérifié dans les logs Nginx et API.</li>
+<li><code>real_ip</code> étant actif, le filtre GeoIP doit lire <code>client_ip</code> (bascule de <code>geoip.yaml</code> prévue en J3).</li>
+<li>Le salon <code>#alertes</code> est opérationnel : <code>DISCORD_WEBHOOK_URL</code>, défini uniquement dans <code>.env</code> (jamais versionné), active le second canal en plus de Mailpit.</li>
+</ul>
+
+</body>
+</html>
