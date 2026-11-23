@@ -1,0 +1,137 @@
+# 5. Justification des dashboards (RED, USE, SLO)
+
+**Rédacteurs : MEDJA Jerry (Vue Exploitation, exports) · AKIBODE Klervie (Vue Direction)** · 3 pages
+
+## 5.1 Deux tableaux de bord, deux décisions à prendre
+
+Le cahier des charges impose deux tableaux de bord. Ce ne sont pas deux versions du même
+écran : ils servent deux publics qui ne prennent pas les mêmes décisions.
+
+La **Vue Direction** répond à une question de pilotage : le service est-il disponible, tient-il
+ses engagements, et combien d'incidents de sécurité ont eu lieu sur la période ? Elle contient
+cinq ou six gros chiffres avec des seuils vert, orange et rouge, et aucune requête technique.
+Un membre de la direction doit comprendre l'état du service en moins de dix secondes.
+
+La **Vue Exploitation** répond à une question de diagnostic : que se passe-t-il maintenant,
+sur quel service, depuis quelle adresse, et faut-il agir ? Elle est dense, filtrable par
+`status`, `client_ip` et `uri`, et doit permettre d'isoler une attaque en moins de trente
+secondes pendant l'Épreuve du feu.
+
+Les deux vues lisent le même index, `logs-nginx-*`, dont le champ de temps est `@timestamp`.
+Elles partagent donc une seule vérité : un chiffre affiché côté Direction ne peut pas
+contredire une courbe côté Exploitation.
+
+## 5.2 Méthode et règles de conception
+
+Trois méthodes structurent les panneaux.
+
+1. **RED** (Rate, Errors, Duration) pour tout ce qui est HTTP. Le débit, le taux d'erreur et
+   la latence suffisent à qualifier la santé d'un service web, et ce sont les trois questions
+   qu'un technicien se pose dans cet ordre pendant un incident.
+2. **USE** (Utilization, Saturation, Errors) pour les hôtes. Ces indicateurs viennent des
+   métriques système, pas des journaux d'accès : ils seront disponibles avec l'index
+   `metrics-*` livré au J3.
+3. **SLO** pour la Vue Direction. Deux engagements sont retenus : 99 % des requêtes servies
+   en moins de 500 ms, et une disponibilité supérieure ou égale à 99,5 %.
+
+Quatre règles ont guidé la construction.
+
+1. Chaque panneau répond à une question opérationnelle précise. Un graphique qui ne change
+   aucune décision est supprimé.
+2. Chaque panneau affiche son unité et sa fenêtre de temps, par exemple « requêtes par minute
+   sur les 15 dernières minutes ».
+3. Les seuils visuels sont **identiques** à ceux des moniteurs d'alerte du §6. Un dashboard ne
+   doit jamais afficher du vert pendant qu'une alerte critique est déclenchée.
+4. Les filtres sont partagés entre les panneaux : sélectionner une adresse IP dans le top 10
+   filtre immédiatement la courbe de débit et les codes HTTP de cette adresse.
+
+## 5.3 Vue Exploitation, panneau par panneau
+
+Le tableau ci-dessous reprend les indicateurs du document `dashboards/indicateurs.md`, avec
+la question posée et l'action attendue. Les sept premiers panneaux reposent uniquement sur
+`logs-nginx-*`. Les deux derniers dépendent de livraisons du J3, signalées comme telles.
+
+| Panneau | Question posée | Indicateur et requête | Seuil et alerte | Décision |
+|---|---|---|---|---|
+| Débit de requêtes | Le trafic est-il normal ? | `count(*)` par minute (`date_histogram` sur `@timestamp`) | plus de 2 000 par minute, INFRA-01 | qualifier un pic, puis filtrer par IP et par URL |
+| Codes HTTP dans le temps | Le service répond-il correctement ? | `count(*)` ventilé par `status` | plus de 5 % de 5xx sur 5 minutes, INFRA-02 | identifier l'URL et le service en cause |
+| Latence p50, p95, p99 | Est-ce lent ? | `percentiles` sur `request_time` | p95 supérieur à 1 s sur 5 minutes, INFRA-03 | comparer à `upstream_response_time` pour séparer réseau et applicatif |
+| Top 10 IP sources | Qui appelle ? | `terms` sur `client_ip` | plus de 20 échecs de connexion par minute et par IP, SEC-02 | bloquer l'adresse ou ouvrir une investigation |
+| Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri.keyword`, filtré sur `status >= 500` | corrélé à INFRA-02 | corriger la route ou revenir en arrière |
+| Top User-Agents | Avec quel outil ? | `terms` sur `user_agent.keyword` | présence de `sqlmap`, `nikto`, `nmap`, SEC-01 | qualifier l'attaque et conserver les preuves |
+| Requêtes suspectes | Est-ce une attaque ? | filtre `uri` sur `UNION`, `SELECT`, `1=1`, `SLEEP`, `information_schema`, et `user_agent` sur `sqlmap` | au moins 5 par minute, SEC-01 | isoler le flux, alerter, garder l'horodatage |
+| Carte des attaquants | D'où vient le trafic ? | `geohash` sur `client_geo.location` (`geo_point`) | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
+| CPU, RAM, disque, réseau | La machine tient-elle ? | USE sur `metrics-*` | seuils à définir au J3 | décider d'un redimensionnement ou d'un arrêt de service |
+
+Trois choix méritent une justification explicite.
+
+**Le débit est une courbe, pas un chiffre.** Un nombre moyen sur une heure masque une rafale
+de trente mille requêtes en trente secondes. La forme du pic est l'information utile : un
+plateau correspond à une charge, une pointe verticale à une attaque.
+
+**La latence se lit en p95, pas en moyenne.** Une moyenne de 40 ms peut cacher 5 % de requêtes
+à deux secondes, et ce sont précisément ces requêtes qui font expirer les paniers et perdre
+des clients. Le p95 est aussi la mesure de l'alerte INFRA-03 (p95 supérieur à 1 s sur 5 minutes) : le panneau
+et l'alerte parlent donc le même langage. Le SLO se mesure différemment (99 % des requêtes en
+moins de 500 ms) et s'affiche dans la Vue Direction.
+
+**Le top des IP est un panneau d'action.** C'est le seul endroit où l'exploitant passe de la
+constatation à la décision immédiate : bloquer une adresse, ou constater qu'un partenaire
+légitime génère un volume inhabituel.
+
+## 5.4 Vue Direction
+
+La Vue Direction est rédigée par Klervie, qui en possède les captures et les libellés métier.
+Elle doit contenir la disponibilité du service, le pourcentage de requêtes respectant le SLO,
+le nombre d'incidents de sécurité détectés, le volume de visites et la répartition
+géographique. Chaque indicateur est un gros chiffre coloré selon les mêmes seuils que la Vue
+Exploitation.
+
+Cette sous-section est volontairement laissée à son auteur : le contenu technique qui suit ne
+doit pas être dupliqué avec des formulations différentes.
+
+## 5.5 Première preuve d'exécution
+
+La chaîne de collecte est en place depuis le 22 novembre 2026 ; la capture ci-dessous a été prise le 23 novembre. Fluent Bit lit `access.json`,
+applique le parser JSON et écrit dans l'index `logs-nginx-2026.11.23`. Le premier panneau,
+« Codes HTTP dans le temps », a été créé sur l'index pattern `logs-nginx-*` avec `@timestamp`
+comme champ de temps.
+
+![Codes HTTP dans le temps](../captures/jerry-dashboard-codes-http.png)
+
+La capture montre deux séries, les codes 200 et 405, sur la dernière heure, avec un
+regroupement automatique à la minute. Chaque pic correspond à une rafale envoyée par
+`scripts/traffic.sh` : le panneau montre exactement le comportement attendu d'une courbe de
+débit lors d'une montée en charge. Les codes
+405 proviennent de requêtes `GET` envoyées sur `/login`, qui n'accepte que `POST`.
+
+Deux vérifications accompagnent cette capture.
+
+1. Le mapping de l'index a été contrôlé : `client_ip` en `ip`, `status` en `integer`,
+   `request_time` en `float`, `uri` en `text` avec sous-champ `keyword`. Les agrégations du
+   panneau sont donc possibles sans conversion de type.
+2. Les documents sont bien séparés en champs exploitables, et non stockés en texte brut. La
+   preuve est visible dans Discover, avec 59 documents et les champs `client_ip`, `method`,
+   `uri`, `status` et `request_time` affichés individuellement.
+
+Le panneau et l'index pattern sont des objets sauvegardés exportés dans
+`dashboards/saved_objects/vue-exploitation.ndjson`, avec leurs références croisées. Ils
+peuvent donc être versionnés et rechargés, ce qui prépare le critère de reproductibilité du
+J4.
+
+## 5.6 Limites assumées à ce stade
+
+Trois éléments manquent encore, et il vaut mieux les nommer que les masquer.
+
+1. **Les panneaux USE ne sont pas disponibles.** L'index `metrics-*` n'existe pas encore :
+   les journaux d'accès ne contiennent ni charge CPU ni occupation disque. Les jauges
+   correspondantes seront ajoutées dès la livraison des inputs système au J3.
+2. **La carte et le top pays dépendent du filtre GeoIP.** Le champ `client_geo.location` est
+   déjà déclaré en `geo_point` dans le template, mais il n'est pas encore alimenté. Le panneau
+   affichera donc une carte vide tant que le filtre `geoip2` ne sera pas actif.
+3. **Le rechargement automatique n'est pas encore en place.** L'export NDJSON existe, mais
+   `scripts/setup.sh` n'est pas écrit : après un `docker compose down -v`, il faut encore
+   réimporter le fichier à la main. C'est le travail prévu au J4.
+
+Ces limites sont cohérentes avec l'avancement réel du projet : la collecte et le premier
+panneau sont livrés, la couche métrique et l'automatisation suivent.
