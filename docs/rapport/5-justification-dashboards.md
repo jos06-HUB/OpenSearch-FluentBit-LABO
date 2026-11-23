@@ -8,7 +8,7 @@ Le cahier des charges impose deux tableaux de bord. Ce ne sont pas deux versions
 écran : ils servent deux publics qui ne prennent pas les mêmes décisions.
 
 La **Vue Direction** répond à une question de pilotage : le service est-il disponible, tient-il
-ses engagements, et combien d'incidents de sécurité ont eu lieu sur la période ? Elle contient
+ses engagements, et combien de requêtes malveillantes ont été détectées sur la période ? Elle contient
 cinq ou six gros chiffres avec des seuils vert, orange et rouge, et aucune requête technique.
 Un membre de la direction doit comprendre l'état du service en moins de dix secondes.
 
@@ -81,14 +81,42 @@ légitime génère un volume inhabituel.
 
 ## 5.4 Vue Direction
 
-La Vue Direction est rédigée par Klervie, qui en possède les captures et les libellés métier.
-Elle doit contenir la disponibilité du service, le pourcentage de requêtes respectant le SLO,
-le nombre d'incidents de sécurité détectés, le volume de visites et la répartition
-géographique. Chaque indicateur est un gros chiffre coloré selon les mêmes seuils que la Vue
-Exploitation.
+La Vue Direction s'adresse à un lecteur non technique : elle répond à la seule question « le
+service tient-il ses engagements ? ». Elle ne contient que cinq panneaux, des gros chiffres
+colorés et une courbe d'activité, sans aucune requête visible. Chaque libellé précise la
+période affichée, pour qu'un chiffre ne soit jamais lu sans sa fenêtre de temps.
 
-Cette sous-section est volontairement laissée à son auteur : le contenu technique qui suit ne
-doit pas être dupliqué avec des formulations différentes.
+| Panneau | Ce qu'il mesure | Vert | Orange | Rouge |
+|---|---|---|---|---|
+| Disponibilité du service | part des requêtes sans erreur 5xx | 99,5 % ou plus | de 95 % à 99,5 % | moins de 95 % |
+| Respect du SLO | part des requêtes servies en moins de 500 ms | 99 % ou plus | de 95 % à 99 % | moins de 95 % |
+| Requêtes malveillantes détectées | requêtes correspondant aux motifs SEC-01 et SEC-02 | 0 | de 1 à 9 | 10 ou plus |
+| Requêtes reçues | volume de trafic sur la période | sans seuil | sans seuil | sans seuil |
+| Activité du service | requêtes dans le temps | courbe | courbe | courbe |
+
+Les seuils de disponibilité et de SLO reprennent les objectifs du projet (99,5 % et 99 %). Le
+passage au rouge à 95 % de disponibilité n'est pas arbitraire : il correspond au seuil de 5 %
+d'erreurs serveur de l'alerte INFRA-02, de sorte que le tableau de bord ne contredit jamais une
+alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre une
+cinquantaine de requêtes malveillantes pour deux attaques, chacune signalée par une seule
+alerte (SEC-01 et SEC-02). Toute requête malveillante le fait passer à l'orange, et dix ou
+plus au rouge.
+
+Le panneau des requêtes malveillantes réutilise exactement la requête du moniteur SEC-01 (motifs
+d'injection SQL et outil sqlmap), complétée par les échecs de connexion de SEC-02 (`/login`
+en 401). Les deux pourcentages sont calculés par un rapport de filtres sur l'ensemble de la
+période, et non sur le dernier intervalle, afin d'éviter qu'un chiffre isolé ne s'affiche en
+rouge pour une seule minute dégradée.
+
+![Vue Direction](../captures/klervie-vue-direction.png)
+
+Sur les données actuelles, la disponibilité est de 100 % et le respect du SLO de 98,8 %
+(397 requêtes sur 402 sous les 500 ms), ce qui place ce panneau en orange. Les 5 requêtes
+lentes sont réelles ; l'affichage orange est donc le comportement attendu, et non un défaut.
+Aucune requête malveillante n'apparaît tant que le script `scenario.sh` n'a pas été exécuté.
+
+La répartition géographique des visiteurs est prévue par la maquette, mais elle dépend du
+filtre GeoIP (voir 5.6) : le panneau sera ajouté dès que `client_geo.location` sera alimenté.
 
 ## 5.5 Première preuve d'exécution
 
