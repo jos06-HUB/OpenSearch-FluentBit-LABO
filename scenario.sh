@@ -223,7 +223,7 @@ info "  IP source simulée : $ATTACKER_IP (seuil SEC-02 : > 20 statuts 401 en 1 
 pause
 
 step "Phase 4/4 — Où vérifier la détection"
-printf '  \033[1mDashboards\033[0m  : http://localhost:5601 -> Discover, index nginx-access-* (ou logs-*)'
+printf '  \033[1mDashboards\033[0m  : http://localhost:5601 -> Discover, index logs-nginx-*'
 printf '\n'
 printf '  Recherches utiles :\n'
 printf '    uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*\n'

@@ -106,10 +106,11 @@ sans ouvrir une seconde source de données : c'est le bénéfice direct du parsi
 alerte par rafale. Le brute-force est agrégé **par IP** : une seule IP franchit le seuil,
 ce qui évite de confondre 40 utilisateurs légitimes avec une attaque.
 
-**Limites.** Les IP étant simulées dans `X-Forwarded-For`, leur géolocalisation n'est fiable
-que si `real_ip_header` est configuré dans Nginx avec un `set_real_ip_from` restreint aux
-proxy de confiance. Sans cela, le champ `client_ip` contient l'IP du conteneur attaquant et
-la carte GeoIP affiche une position unique. À valider avec Kenneth (J2).
+**Limites.** Les IP sources sont simulées dans `X-Forwarded-For`. Nginx n'accepte cet en-tête
+que des proxys de confiance (`set_real_ip_from` limité aux réseaux privés Docker) : `client_ip`
+contient donc l'IP publique simulée, ce qui a été vérifié dans les logs Nginx et API.
+En production, il faudrait restreindre `set_real_ip_from` à l'adresse exacte du proxy amont,
+sinon un attaquant pourrait falsifier son IP.
 
 ## 7.7 Recommandations
 
@@ -125,4 +126,10 @@ la carte GeoIP affiche une position unique. À valider avec Kenneth (J2).
 ./scripts/preflight.sh && docker compose up -d
 ./scripts/traffic.sh --rate 2 &
 ./scenario.sh --lines 30000
+
+# Variante rapide (répétition) :
+./scenario.sh --lines 3000 --no-pause
+
+# Depuis le conteneur attacker (sans rien installer sur le PC) :
+docker compose --profile attack run --rm attacker ./scenario.sh --lines 30000
 ```
