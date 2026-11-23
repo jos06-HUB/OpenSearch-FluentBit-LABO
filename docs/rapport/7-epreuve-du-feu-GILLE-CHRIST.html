@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport partiel — Dossier de l'Épreuve du feu</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; @bottom-center { content: "Groupe 5 — OpenSearch + Fluent Bit  ·  page " counter(page); font-size: 8pt; color: #777; } }
+* { box-sizing: border-box; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; line-height: 1.5; color: #1b2430; margin: 0; }
+h1 { font-size: 22pt; color: #0b3d66; margin: 0 0 6pt 0; }
+h2 { font-size: 13pt; color: #0b3d66; border-bottom: 2px solid #2b7cb9; padding-bottom: 3pt; margin: 18pt 0 8pt 0; }
+h3 { font-size: 10.5pt; color: #145a86; margin: 12pt 0 4pt 0; }
+p { margin: 4pt 0 7pt 0; }
+small { color: #666; }
+.cover { text-align: center; padding: 34mm 0 20mm 0; border-bottom: 4px solid #2b7cb9; margin-bottom: 14pt; }
+.cover .kicker { font-size: 11pt; color: #2b7cb9; letter-spacing: 1.5pt; text-transform: uppercase; }
+.cover .sub { font-size: 12pt; color: #444; margin-top: 8pt; }
+.cover .meta { margin-top: 18pt; font-size: 10pt; color: #555; }
+table { width: 100%; border-collapse: collapse; margin: 7pt 0 11pt 0; font-size: 8.6pt; }
+th { background: #0b3d66; color: #fff; text-align: left; padding: 5pt 6pt; font-weight: bold; }
+td { border: 1px solid #ccd6df; padding: 4pt 6pt; vertical-align: top; }
+tr:nth-child(even) td { background: #f2f6fa; }
+pre { background: #f3f6f9; border-left: 3px solid #2b7cb9; padding: 7pt 9pt; font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; white-space: pre-wrap; line-height: 1.35; margin: 6pt 0 10pt 0; }
+.callout { background: #eef6fc; border: 1px solid #b7d5ea; padding: 7pt 9pt; margin: 8pt 0; font-size: 9pt; }
+.warn { background: #fff8e8; border-color: #e8c878; }
+.schema { margin: 8pt 0 12pt 0; text-align: center; }
+.schema .row { display: table; width: 100%; border-spacing: 4pt; margin: 3pt 0; }
+.schema .cell { display: table-cell; border: 1px solid #2b7cb9; background: #eef6fc; padding: 5pt 4pt; text-align: center; font-size: 8pt; border-radius: 3pt; vertical-align: middle; }
+.schema .cell.dark { background: #0b3d66; color: #fff; border-color: #0b3d66; }
+.schema .cell.green { background: #e8f5e9; border-color: #3d9140; }
+.schema .cell.red { background: #fdecea; border-color: #c0392b; }
+.schema .cell.orange { background: #fff3e0; border-color: #e08b1e; }
+.schema .arrow { display: table-cell; width: 18pt; text-align: center; color: #2b7cb9; font-size: 12pt; }
+.schema .caption { font-size: 8pt; color: #666; font-style: italic; margin-top: 3pt; }
+.timeline { margin: 8pt 0; }
+.timeline .ev { border-left: 3px solid #2b7cb9; padding: 4pt 8pt; margin: 3pt 0; background: #f5f8fb; font-size: 9pt; }
+.timeline .ev b { color: #0b3d66; }
+.pagebreak { page-break-before: always; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #f3f6f9; padding: 0 2pt; }
+li { margin: 2pt 0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">Projet d'expertise Monitoring &amp; Observabilité — Groupe 5</div>
+  <h1>Dossier de l'Épreuve du feu</h1>
+  <div class="sub">Section 7 du rapport technique — scénario, preuves et analyse post-incident</div>
+  <div class="meta">
+    <b>Rédacteur :</b> GANSE Gille-Christ — Ingénieur Détection &amp; Scénarios d'attaque<br>
+    <b>Binôme de soutenance :</b> TOBOULA Christ &nbsp;·&nbsp; <b>Secours :</b> AKIBODE Klervie<br>
+    <b>Compte GitHub :</b> elchristo229 &nbsp;·&nbsp; <b>Livrable :</b> PR #5 &nbsp;·&nbsp; <b>Créneau :</b> 10:00 → 18:00<br>
+    IFRI — Université d'Abomey-Calavi · L3 Sécurité Informatique &amp; SI · 2026-2027
+  </div>
+</div>
+
+<div class="callout">
+<b>Synthèse.</b> <code>scenario.sh</code> génère un trafic hostile <b>uniquement contre notre
+propre cible Docker</b> : 30 000 requêtes de déni de service, des injections SQL et un
+brute-force. Le but n'est pas de « casser » la stack mais de prouver, en direct, que la chaîne
+complète fonctionne : requête → log JSON → Fluent Bit → OpenSearch → alerte → notification.
+</div>
+
+<h2>7.1 — Objectif et périmètre</h2>
+
+<p>Le cahier des charges (Pilier 5, 3 points) exige la démonstration d'une attaque réaliste,
+de la détection de l'anomalie par OpenSearch, du déclenchement de l'alerte et de la remise à
+l'analyste des éléments nécessaires pour agir. Le scénario retenu est une <b>attaque web en
+trois temps</b> exécutée depuis le réseau <code>dmz</code> contre nginx → API → PostgreSQL.</p>
+
+<div class="callout warn">
+Les adresses utilisées dans <code>X-Forwarded-For</code> sont des IP publiques
+géolocalisables (et non les plages réservées RFC 5737) : elles servent uniquement à rendre
+la carte GeoIP significative. Aucune cible externe n'est sollicitée.
+</div>
+
+<h2>7.2 — Chaîne de détection mise en œuvre</h2>
+
+<div class="schema">
+  <div class="row">
+    <div class="cell dark">scenario.sh</div><div class="arrow">→</div>
+    <div class="cell">nginx<br><small>logs JSON</small></div><div class="arrow">→</div>
+    <div class="cell">Fluent Bit<br><small>parse + GeoIP</small></div><div class="arrow">→</div>
+    <div class="cell dark">OpenSearch<br><small>Discover</small></div>
+  </div>
+  <div class="row">
+    <div class="cell" colspan="4"></div><div class="arrow">↓</div>
+  </div>
+  <div class="row">
+    <div class="cell" colspan="3"></div>
+    <div class="cell green">Moniteurs<br><small>INFRA-01 · SEC-01 · SEC-02</small></div>
+    <div class="arrow">→</div>
+    <div class="cell orange">Mailpit + Discord</div>
+  </div>
+  <div class="caption">Figure 1 — La valeur du scénario est qu'il exerce les trois familles d'alertes sans modifier la configuration de la stack.</div>
+</div>
+
+<h2>7.3 — Scénario technique</h2>
+
+<table>
+<tr><th>Phase</th><th>Technique</th><th>Volume</th><th>Effet observable</th><th>Alerte</th></tr>
+<tr><td>0</td><td>Pré-vérification <code>GET /health</code></td><td>1</td><td>Cible joignable, conteneurs <i>healthy</i></td><td>—</td></tr>
+<tr><td>1</td><td>DoS — rafale <code>curl</code> parallèle (<code>xargs -P 16</code>), 10 IP sources</td><td><b>30 000</b> requêtes</td><td>≥ 30 000 lignes dans <code>access.json</code>, pic de débit</td><td>INFRA-01</td></tr>
+<tr><td>2</td><td>SQLi — <code>' OR 1=1--</code>, <code>UNION SELECT</code>, <code>SLEEP(5)</code>, <code>information_schema</code>, UA <code>sqlmap</code></td><td>15 requêtes</td><td>Motifs recherchables en texte intégral</td><td>SEC-01</td></tr>
+<tr><td>3</td><td>Brute-force — mots de passe variés, IP unique <code>185.220.101.5</code></td><td>40 × 401</td><td>Agrégation par IP &gt; 20 sur 1 min</td><td>SEC-02</td></tr>
+<tr><td>4</td><td>Restitution — requêtes et liens affichés</td><td>—</td><td>Preuves capturées</td><td>—</td></tr>
+</table>
+
+<p>Le trafic normal (<code>scripts/traffic.sh</code>, 2 req/s) est volontairement maintenu pendant
+la démonstration : il sert de <b>référence</b> pour montrer que les seuils ne se déclenchent pas
+en régime nominal. C'est l'argument de réduction du bruit.</p>
+
+<div class="callout">
+<b>Fiabilité du volume :</b> après la phase 1, le script rejoue automatiquement les requêtes
+dont la connexion a échoué. Test réel : <b>30 000 codes HTTP valides en 26 secondes</b>,
+soit largement sous la limite de deux minutes.
+</div>
+
+<h2 class="pagebreak">7.4 — Déroulé recommandé pour les 8 minutes de démo</h2>
+
+<div class="timeline">
+<div class="ev"><b>10:00 — Ouverture de Discover.</b> Index <code>logs-nginx-*</code>, trafic normal visible.</div>
+<div class="ev"><b>10:30 — Trafic de fond.</b> <code>./scripts/traffic.sh --rate 2</code> en second terminal.</div>
+<div class="ev"><b>11:00 — Lancement de <code>scenario.sh</code>.</b> Phase 0 annonce les trois phases.</div>
+<div class="ev"><b>11:30 — Phase 1 (DoS).</b> Compteur qui monte, 10 IP <code>X-Forwarded-For</code>, pic dans Discover.</div>
+<div class="ev"><b>12:30 — Volume.</b> <code>_count</code> par minute : pic &gt; 2 000 → INFRA-01.</div>
+<div class="ev"><b>13:00 — Phase 2 (SQLi).</b> Requêtes <code>UNION</code>, <code>SLEEP</code>, UA <code>sqlmap</code>.</div>
+<div class="ev"><b>13:30 — Recherche forensique.</b> <code>uri: *UNION*</code> et surtout <code>query: *UNION*</code> (champ décodé par l'API), plus <code>user_agent: *sqlmap*</code>.</div>
+<div class="ev"><b>14:30 — Phase 3 (brute-force).</b> 401 en rafale depuis <code>185.220.101.5</code>.</div>
+<div class="ev"><b>15:30 — Mailpit.</b> Notifications INFRA-01 / SEC-01 / SEC-02 reçues.</div>
+<div class="ev"><b>16:30 — Discord.</b> Message webhook équivalent.</div>
+<div class="ev"><b>17:00 — Synthèse.</b> Chronologie, cause, impact, action corrective.</div>
+</div>
+
+<h2>7.5 — Preuves de détection</h2>
+
+<table>
+<tr><th>Preuve</th><th>Fichier</th><th>Ce que ça démontre</th></tr>
+<tr><td>Pic de volume</td><td><code>gille-01-volume.png</code></td><td>Écart net entre trafic normal et rafale</td></tr>
+<tr><td>Recherche SQLi</td><td><code>gille-02-sqli.png</code></td><td>Recherche instantanée des motifs malveillants</td></tr>
+<tr><td>Brute-force</td><td><code>gille-03-bruteforce.png</code></td><td>401 agrégés par IP source</td></tr>
+<tr><td>E-mail d'alerte</td><td><code>gille-04-alerte-mail.png</code></td><td>Notification réelle dans Mailpit</td></tr>
+<tr><td>Webhook</td><td><code>gille-05-alerte-discord.png</code></td><td>Notification externe reçue</td></tr>
+<tr><td>Console</td><td><code>gille-06-scenario-terminal.png</code></td><td>Compteurs et phases du script</td></tr>
+</table>
+
+<p>Requêtes à recopier dans Discover :</p>
+<pre>uri: *UNION* or uri: *SELECT* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*
+query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*
+event: login_failed
+uri: "/login" and status: 401
+status: 400              # requête rejetée par Nginx (400 Bad Request)</pre>
+<p>L'API de Kenneth écrit l'injection <b>décodée</b> dans <code>query</code> et les échecs de
+connexion dans <code>event: login_failed</code> : ces deux champs sont plus fiables que
+<code>uri</code>, encodée par Nginx.</p>
+
+<h2>7.6 — Analyse post-incident</h2>
+
+<h3>Détection</h3>
+<p>Le délai entre l'envoi des requêtes et l'apparition du pic dans Discover dépend de la
+fréquence du pipeline Fluent Bit et de la fenêtre du moniteur (1 minute pour INFRA-01). Ce
+délai est mesuré pendant la démo et annoté dans la chronologie.</p>
+
+<h3>Qualification</h3>
+<p>Chaque ligne de log porte <code>client_ip</code>, <code>uri</code>, <code>status</code>,
+<code>user_agent</code> et <code>request_time</code>. L'analyste répond donc aux questions
+« qui, quoi, quand, quel résultat » sans ouvrir une seconde source de données : c'est le
+bénéfice direct du parsing JSON de Nginx.</p>
+
+<h3>Réduction du bruit</h3>
+<p>Le trafic normal à 2 req/s reste très en dessous du seuil de 2 000 req/min. La fenêtre
+d'une minute et le throttling des actions évitent une alerte par rafale. Le brute-force est
+agrégé <b>par IP</b> : une seule IP franchit le seuil, ce qui évite de confondre 40
+utilisateurs légitimes avec une attaque.</p>
+
+<h3>Limites</h3>
+<p>Les IP sources sont simulées dans <code>X-Forwarded-For</code>. Nginx n'accepte cet en-tête
+que des proxys de confiance (<code>set_real_ip_from</code> limité aux réseaux privés Docker) : <code>client_ip</code>
+contient donc l'IP publique simulée, ce qui a été vérifié dans les logs Nginx et API.
+En production, il faudrait restreindre <code>set_real_ip_from</code> à l'adresse exacte du proxy amont,
+sinon un attaquant pourrait falsifier son IP.</p>
+
+<h2>7.7 — Recommandations</h2>
+<ul>
+<li>Bloquer l'IP <code>185.220.101.5</code> et ajouter une limitation de débit sur <code>/login</code>.</li>
+<li>Ajouter une règle WAF (ou un filtre Fluent Bit) sur <code>UNION SELECT</code>, <code>SLEEP(</code> et <code>sqlmap</code>.</li>
+<li>Conserver <code>traffic.sh</code> comme <b>test de non-régression</b> : après chaque modification des moniteurs, le trafic normal ne doit déclencher aucune alerte.</li>
+<li>Garder une vidéo de secours (<code>attacker/record-demo.sh</code>) en cas de panne réseau le jour J.</li>
+</ul>
+
+<h2>7.8 — Commandes de rejeu</h2>
+<pre>./scripts/preflight.sh &amp;&amp; docker compose up -d
+./scripts/traffic.sh --rate 2 &amp;
+./scenario.sh --lines 30000
+
+# Variante rapide (répétition) :
+./scenario.sh --lines 3000 --no-pause
+
+# Depuis le conteneur attacker (sans rien installer sur le PC) :
+docker compose --profile attack run --rm attacker ./scenario.sh --lines 30000</pre>
+
+<div class="callout warn">
+<b>À compléter le jour J :</b> les heures du tableau 7.4, les nombres réels de lignes et le
+délai de réception des alertes. Les captures <code>gille-01</code> à <code>gille-06</code>
+doivent être déposées dans <code>docs/captures/</code>.
+</div>
+
+</body>
+</html>

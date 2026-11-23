@@ -91,7 +91,9 @@ le moniteur dans l'interface si le scénario ne génère pas assez de 5xx.
 
 - Les alertes dépendent du typage des champs par Fluent Bit (`status` en **integer**,
   `uri.keyword`, `client_ip` en **ip**). Un champ mal typé rend la requête silencieuse.
-- L'IP attaquante est simulée dans `X-Forwarded-For` : SEC-02 agrège `client_ip`, qui ne
-  reflète l'IP réelle que si `real_ip_header` est configuré dans Nginx (Kenneth).
-- Si le salon Discord n'est pas encore créé, `DISCORD_WEBHOOK_URL` reste vide et seul le
-  canal Mailpit est actif : le provisionnement continue sans erreur.
+- L'IP attaquante est simulée dans `X-Forwarded-For`. Nginx applique `real_ip` (proxys de
+  confiance limités aux réseaux privés Docker) : `client_ip`, agrégé par SEC-02, contient donc
+  l'IP publique simulée, ce qui a été vérifié dans les logs Nginx et API.
+- `real_ip` étant actif, le filtre GeoIP doit lire `client_ip` (bascule de `geoip.yaml` prévue en J3).
+- Le salon `#alertes` est opérationnel : `DISCORD_WEBHOOK_URL`, défini uniquement dans `.env`
+  (jamais versionné), active le second canal en plus de Mailpit.
