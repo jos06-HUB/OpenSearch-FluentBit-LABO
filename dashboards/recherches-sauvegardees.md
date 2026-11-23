@@ -4,9 +4,9 @@
 **Index :** `logs-nginx-*` (Nginx) et `logs-app-*` (API)
 **Langage :** Lucene (sélecteur de langage de *Discover*, à gauche de la barre de recherche)
 
-> **État :** le document est prêt ; les recherches seront créées dans Dashboards **dès que
-> Fluent Bit alimente `logs-nginx-*`** (J2, Kenneth/Christ). Tant que l'index n'existe pas,
-> *Discover* ne peut pas enregistrer de recherche.
+> **État :** 9 recherches sur 10 sont créées dans Dashboards et exportées dans
+> `saved_objects/recherches-sauvegardees.ndjson`. La n° 4 (`logs-app-*`) reste à créer dès que
+> cet index existe.
 
 ## 1. À quoi ça sert
 

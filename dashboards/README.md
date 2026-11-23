@@ -13,9 +13,9 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
 - [x] **J1** — Maquette papier/Excalidraw des 2 tableaux de bord
 - [x] **J2** — Premier index pattern `logs-nginx-*` (champ de temps `@timestamp`) sur l'index réel `logs-nginx-2026.11.23`, et premier panneau de la Vue Exploitation : « Codes HTTP dans le temps » (`count(*)` par `status`, histogramme de dates sur `@timestamp`). Objets exportés dans `saved_objects/vue-exploitation.ndjson`
 - [ ] **J3** — Index patterns : `logs-nginx-*` **fait**, restent `logs-app-*`, `logs-system-*`, `metrics-*`
-- [ ] **J3** — **Vue Direction / Synthèse métier** (Klervie) : disponibilité %, respect du SLO, nb d'incidents sécurité, carte mondiale des visiteurs, gros chiffres vert/orange/rouge
+- [x] **J3** — **Vue Direction / Synthèse métier** (Klervie) : 5 panneaux (disponibilité, respect du SLO, incidents de sécurité, requêtes reçues, activité dans le temps), exportés dans `saved_objects/vue-direction.ndjson`. **La carte mondiale des visiteurs reste à ajouter** dès que le filtre GeoIP alimente `client_geo.location`
 - [ ] **J3** — **Vue Exploitation / Technique** (Jerry) : req/s par service, codes HTTP dans le temps **fait**, latence p95, top 10 IP, top URL, top User-Agents, requêtes suspectes, carte des attaquants, CPU/RAM, derniers logs d'erreur
-- [ ] **J4** — Recherches sauvegardées pour la démo (ex. `uri:*UNION*SELECT*`, `user_agent:*sqlmap*`)
+- [x] **J4** — Recherches sauvegardées pour la démo : 9 sur 10 créées et exportées dans `saved_objects/recherches-sauvegardees.ndjson` (la n° 4 attend l'index `logs-app-*`)
 - [ ] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson` (rechargés par `scripts/setup.sh`) : l'export J2 existe déjà (`saved_objects/vue-exploitation.ndjson`, 3 objets avec références), le rechargement automatique reste à écrire
 - [ ] Rapport : **Justification des dashboards** (une capture + une phrase de justification par panneau) : la partie Vue Exploitation est rédigée dans `docs/rapport/5-justification-dashboards.md`, la partie Vue Direction reste à Klervie
 
