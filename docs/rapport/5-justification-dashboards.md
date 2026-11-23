@@ -99,9 +99,10 @@ comme champ de temps.
 
 ![Codes HTTP dans le temps](../captures/jerry-dashboard-codes-http.png)
 
-La capture montre deux séries, les codes 200 et 405, sur une fenêtre de 24 heures. Le pic
-vertical correspond aux 55 requêtes envoyées en 20 secondes par `scripts/traffic.sh` : il
-illustre exactement le comportement attendu d'une courbe de débit en cas de rafale. Les codes
+La capture montre deux séries, les codes 200 et 405, sur la dernière heure, avec un
+regroupement automatique à la minute. Chaque pic correspond à une rafale envoyée par
+`scripts/traffic.sh` : le panneau montre exactement le comportement attendu d'une courbe de
+débit lors d'une montée en charge. Les codes
 405 proviennent de requêtes `GET` envoyées sur `/login`, qui n'accepte que `POST`.
 
 Deux vérifications accompagnent cette capture.
