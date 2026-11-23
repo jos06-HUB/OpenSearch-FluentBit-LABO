@@ -57,7 +57,7 @@ la question posée et l'action attendue. Les sept premiers panneaux reposent uni
 | Codes HTTP dans le temps | Le service répond-il correctement ? | `count(*)` ventilé par `status` | plus de 5 % de 5xx sur 5 minutes, INFRA-02 | identifier l'URL et le service en cause |
 | Latence p50, p95, p99 | Est-ce lent ? | `percentiles` sur `request_time` | p95 supérieur à 1 s sur 5 minutes, INFRA-03 | comparer à `upstream_response_time` pour séparer réseau et applicatif |
 | Top 10 IP sources | Qui appelle ? | `terms` sur `client_ip` | plus de 20 échecs de connexion par minute et par IP, SEC-02 | bloquer l'adresse ou ouvrir une investigation |
-| Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri`, filtré sur `status >= 500` | corrélé à INFRA-02 | corriger la route ou revenir en arrière |
+| Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri.keyword`, filtré sur `status >= 500` | corrélé à INFRA-02 | corriger la route ou revenir en arrière |
 | Top User-Agents | Avec quel outil ? | `terms` sur `user_agent.keyword` | présence de `sqlmap`, `nikto`, `nmap`, SEC-01 | qualifier l'attaque et conserver les preuves |
 | Requêtes suspectes | Est-ce une attaque ? | filtre `uri` sur `UNION`, `SELECT`, `1=1`, `SLEEP`, `information_schema`, et `user_agent` sur `sqlmap` | au moins 5 par minute, SEC-01 | isoler le flux, alerter, garder l'horodatage |
 | Carte des attaquants | D'où vient le trafic ? | `geohash` sur `client_geo.location` (`geo_point`) | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
@@ -71,8 +71,9 @@ plateau correspond à une charge, une pointe verticale à une attaque.
 
 **La latence se lit en p95, pas en moyenne.** Une moyenne de 40 ms peut cacher 5 % de requêtes
 à deux secondes, et ce sont précisément ces requêtes qui font expirer les paniers et perdre
-des clients. Le p95 est aussi le seuil retenu dans le SLO, donc le panneau et l'engagement
-parlent le même langage.
+des clients. Le p95 est aussi la mesure de l'alerte INFRA-03 (p95 supérieur à 1 s sur 5 minutes) : le panneau
+et l'alerte parlent donc le même langage. Le SLO se mesure différemment (99 % des requêtes en
+moins de 500 ms) et s'affiche dans la Vue Direction.
 
 **Le top des IP est un panneau d'action.** C'est le seul endroit où l'exploitant passe de la
 constatation à la décision immédiate : bloquer une adresse, ou constater qu'un partenaire
@@ -91,7 +92,7 @@ doit pas être dupliqué avec des formulations différentes.
 
 ## 5.5 Première preuve d'exécution
 
-La chaîne de collecte a été branchée le 23 novembre 2026. Fluent Bit lit `access.json`,
+La chaîne de collecte est en place depuis le 22 novembre 2026 ; la capture ci-dessous a été prise le 23 novembre. Fluent Bit lit `access.json`,
 applique le parser JSON et écrit dans l'index `logs-nginx-2026.11.23`. Le premier panneau,
 « Codes HTTP dans le temps », a été créé sur l'index pattern `logs-nginx-*` avec `@timestamp`
 comme champ de temps.
