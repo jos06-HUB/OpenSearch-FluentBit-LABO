@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Épreuve du feu — Groupe 5 (OpenSearch + Fluent Bit). Gille-Christ, rôle 6.
-# Simule : déni de service (30 000 lignes), injection SQL, brute-force.
+# Simule : déni de service (30 000 lignes), injection SQL, brute-force et latence INFRA-03.
 # Toutes les requêtes visent UNIQUEMENT la cible locale définie par BASE_URL.
 set -uo pipefail
 
@@ -8,6 +8,9 @@ LINES=30000
 PARALLEL=16
 SQLI_COUNT=15
 BRUTE_COUNT=40
+LATENCY=1
+LATENCY_SECONDS=360
+LATENCY_RATE=5
 PAUSE=1
 BASE_URL=""
 QUIET=0
@@ -15,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 usage() {
   cat <<'EOF'
- Épreuve du feu — injection de 30 000 lignes de logs + SQLi + brute-force
+ Épreuve du feu — injection de 30 000 lignes de logs + SQLi + brute-force + latence
 
 Options :
   -u, --url URL         URL de la cible (défaut : $BASE_URL ou NGINX_PORT du .env ou http://localhost:8080)
@@ -23,13 +26,16 @@ Options :
   -p, --parallel N      Concurrence curl (défaut : 16)
       --sqli N          Nombre de requêtes d'injection SQL (défaut : 15)
       --brute N         Nombre de tentatives de login (défaut : 40)
+      --no-latency      Ignore la phase de latence INFRA-03
+      --latency-seconds N  Durée de la phase latence (défaut : 360)
+      --latency-rate N  Requêtes par seconde pendant la latence (défaut : 5)
       --no-pause        Enchaîne les phases sans attendre
   -q, --quiet           Réduit la verbosité
   -h, --help            Affiche cette aide
 
 Exemples :
   ./scenario.sh --lines 30000
-  ./scenario.sh --lines 3000 --no-pause        # répétition rapide
+  ./scenario.sh --lines 3000 --no-pause --latency-seconds 30
   docker compose --profile attack run --rm attacker ./scenario.sh --lines 30000
 EOF
 }
@@ -41,6 +47,9 @@ while [ "$#" -gt 0 ]; do
     -p|--parallel) PARALLEL="${2:-}"; shift 2 ;;
     --sqli)        SQLI_COUNT="${2:-}"; shift 2 ;;
     --brute)       BRUTE_COUNT="${2:-}"; shift 2 ;;
+    --no-latency)  LATENCY=0; shift ;;
+    --latency-seconds) LATENCY_SECONDS="${2:-}"; shift 2 ;;
+    --latency-rate)    LATENCY_RATE="${2:-}"; shift 2 ;;
     --no-pause)    PAUSE=0; shift ;;
     -q|--quiet)    QUIET=1; shift ;;
     -h|--help)     usage; exit 0 ;;
@@ -48,11 +57,13 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-for value_name in LINES PARALLEL SQLI_COUNT BRUTE_COUNT; do
+for value_name in LINES PARALLEL SQLI_COUNT BRUTE_COUNT LATENCY_SECONDS LATENCY_RATE; do
   value="${!value_name}"
   case "$value" in ''|*[!0-9]*) printf '%s doit être un entier.\n' "$value_name" >&2; exit 2 ;; esac
 done
 [ "$PARALLEL" -gt 0 ] || { printf -- '--parallel doit être > 0.\n' >&2; exit 2; }
+[ "$LATENCY_SECONDS" -gt 0 ] || { printf -- '--latency-seconds doit être > 0.\n' >&2; exit 2; }
+[ "$LATENCY_RATE" -gt 0 ] || { printf -- '--latency-rate doit être > 0.\n' >&2; exit 2; }
 
 if ! command -v curl >/dev/null 2>&1; then printf 'curl est requis.\n' >&2; exit 1; fi
 if ! command -v xargs >/dev/null 2>&1; then printf 'xargs (findutils) est requis.\n' >&2; exit 1; fi
@@ -76,16 +87,36 @@ ok()   { printf '  \033[32m[OK]\033[0m   %s\n' "$*"; }
 warn() { printf '  \033[33m[WARN]\033[0m %s\n' "$*"; }
 
 TMPDIR_RUN="$(mktemp -d)"
-trap 'rm -rf "$TMPDIR_RUN"' EXIT
+API_CONTAINER="g5-api"
+API_THROTTLED=0
+restore_api() {
+  if [ "$API_THROTTLED" -eq 1 ]; then
+    docker update --cpu-quota -1 --cpu-period 0 "$API_CONTAINER" >/dev/null 2>&1 || true
+    NANOCPUS="$(docker inspect "$API_CONTAINER" --format '{{.HostConfig.NanoCpus}}' 2>/dev/null || true)"
+    if [ "$NANOCPUS" != "0" ]; then
+      docker compose -f "$ROOT/docker-compose.yml" up -d --force-recreate --no-deps api >/dev/null 2>&1 || true
+    fi
+    API_THROTTLED=0
+    info "CPU de $API_CONTAINER restauré (NanoCpus=0)"
+  fi
+}
+cleanup() {
+  restore_api
+  rm -rf "$TMPDIR_RUN"
+}
+trap cleanup EXIT
 CODES="$TMPDIR_RUN/codes.txt"
+LAT_CODES="$TMPDIR_RUN/latency_codes.txt"
 : > "$CODES"
+: > "$LAT_CODES"
 
 count_codes() {
+  local file="${1:-$CODES}"
   awk '
     BEGIN { total=0; ok=0; ko=0 }
     { total++; if ($1 ~ /^2/) ok++; else ko++ }
     END { printf "%d requêtes (2xx=%d, autres=%d)\n", total, ok, ko }
-  ' "$CODES"
+  ' "$file"
 }
 
 valid_count() {
@@ -108,7 +139,7 @@ pause() {
   fi
 }
 
-step "Phase 0/4 — Vérification de la cible"
+step "Phase 0/5 — Vérification de la cible"
 HEALTH="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 3 --max-time 5 "$BASE_URL/health" 2>/dev/null || true)"
 if [ -z "$HEALTH" ] || [ "$HEALTH" = 000 ]; then
   warn "Cible injoignable : $BASE_URL"
@@ -144,7 +175,7 @@ BRUTE_PASSWORDS=(
   qwertyuiop abc123456 P@ssw0rd1 password2026
 )
 
-step "Phase 1/4 — Déni de service : $LINES requêtes (objectif ≥ 30 000 lignes)"
+step "Phase 1/5 — Déni de service : $LINES requêtes (objectif ≥ 30 000 lignes)"
 URLS="$TMPDIR_RUN/urls.txt"
 : > "$URLS"
 BASECOUNT=$(( LINES / ${#IPS[@]} ))
@@ -173,7 +204,7 @@ if command -v docker >/dev/null 2>&1 && docker compose -f "$ROOT/docker-compose.
 fi
 pause
 
-step "Phase 2/4 — Injection SQL (motifs visibles dans OpenSearch)"
+step "Phase 2/5 — Injection SQL (motifs visibles dans OpenSearch)"
 SQLI_PAYLOADS=(
   "%27%20OR%201=1--"
   "%27%20UNION%20SELECT%20username,password%20FROM%20users--"
@@ -207,7 +238,7 @@ ok "SQLi terminée : $(count_codes)"
 info "  Motifs injectés : OR 1=1, UNION SELECT, SLEEP(5), information_schema, UA sqlmap"
 pause
 
-step "Phase 3/4 — Brute-force sur /login ($BRUTE_COUNT tentatives, IP unique)"
+step "Phase 3/5 — Brute-force sur /login ($BRUTE_COUNT tentatives, IP unique)"
 ATTACKER_IP='185.220.101.5'
 for ((i = 0; i < BRUTE_COUNT; i++)); do
   password="${BRUTE_PASSWORDS[$(( i % ${#BRUTE_PASSWORDS[@]} ))]}"
@@ -222,7 +253,43 @@ ok "Brute-force terminé : $(count_codes)"
 info "  IP source simulée : $ATTACKER_IP (seuil SEC-02 : > 20 statuts 401 en 1 min)"
 pause
 
-step "Phase 4/4 — Où vérifier la détection"
+if [ "$LATENCY" -eq 0 ]; then
+  step "Phase 4/5 — Latence INFRA-03 ignorée (--no-latency)"
+elif ! command -v docker >/dev/null 2>&1; then
+  warn "Docker absent : phase latence ignorée."
+elif [ -z "$(docker ps --format '{{.Names}}' 2>/dev/null | grep -x "$API_CONTAINER" || true)" ]; then
+  warn "Conteneur $API_CONTAINER absent : phase latence ignorée."
+else
+  step "Phase 4/5 — Latence INFRA-03 : CPU de $API_CONTAINER à 5 % (${LATENCY_SECONDS}s, ${LATENCY_RATE} req/s)"
+  info "  Route /products (200 attendu) : ni bcrypt PostgreSQL ni 401 -> SEC-02 ne sonne pas."
+  info "  curl --max-time 12s < proxy_read_timeout 15s : aucun 504 attendu."
+  if docker update --cpus 0.05 "$API_CONTAINER" >/dev/null 2>&1; then
+    API_THROTTLED=1
+    end=$((SECONDS + LATENCY_SECONDS))
+    while [ "$SECONDS" -lt "$end" ]; do
+      for ((i = 0; i < LATENCY_RATE; i++)); do
+        curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 2 --max-time 12 \
+          -H 'X-Forwarded-For: 196.200.1.7' -A 'curl/8.5.0 latence-INFRA03' \
+          "$BASE_URL/products?search=latence" >> "$LAT_CODES" 2>/dev/null &
+      done
+      sleep 1
+    done
+    wait
+    restore_api
+    NANOCPUS="$(docker inspect "$API_CONTAINER" --format '{{.HostConfig.NanoCpus}}' 2>/dev/null || true)"
+    ok "Latence terminée : $(count_codes "$LAT_CODES")"
+    info "  CPU après restauration : NanoCpus=$NANOCPUS (0 attendu)"
+    LAT_504="$(awk '$1==504 {n++} END {print n+0}' "$LAT_CODES")"
+    LAT_401="$(awk '$1==401 {n++} END {print n+0}' "$LAT_CODES")"
+    if [ "$LAT_504" -gt 0 ]; then warn "$LAT_504 réponses 504 pendant la latence."; else ok "Aucun 504 pendant la latence."; fi
+    if [ "$LAT_401" -gt 0 ]; then warn "$LAT_401 réponses 401 pendant la latence."; else ok "Aucun 401 pendant la latence."; fi
+  else
+    warn "Impossible de limiter le CPU de $API_CONTAINER : phase latence ignorée."
+  fi
+fi
+pause
+
+step "Phase 5/5 — Où vérifier la détection"
 printf '  \033[1mDashboards\033[0m  : http://localhost:5601 -> Discover, index logs-nginx-*'
 printf '\n'
 printf '  Recherches utiles :\n'
@@ -230,9 +297,11 @@ printf '    uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_ag
 printf '    query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*\n'
 printf '    event: login_failed\n'
 printf '    uri: "/login" and status: 401\n'
+printf '    request_time:>1                         -> latence (INFRA-03)\n'
+printf '    status:504                              -> doit rester vide\n'
 printf '    (top 5 client_ip sur la dernière minute) -> pic de volume\n'
 printf '  \033[1mAlertes\033[0m    : http://localhost:8025 (Mailpit) et le salon Discord\n'
-printf '  \033[1mRésultat\033[0m   : %s\n' "$(count_codes)"
+printf '  \033[1mRésultat\033[0m   : %s | latence %s\n' "$(count_codes)" "$(count_codes "$LAT_CODES")"
 printf '\n'
 ok "Épreuve du feu terminée. Capturez les preuves (voir attacker/EPREUVE_DU_FEU.md)."
 exit 0
