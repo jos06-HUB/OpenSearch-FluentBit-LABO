@@ -1,0 +1,20 @@
+---
+server.host: "0.0.0.0"
+server.port: 5601
+
+server.ssl.enabled: true
+server.ssl.certificate: /usr/share/opensearch-dashboards/config/certs/dashboards.crt
+server.ssl.key: /usr/share/opensearch-dashboards/config/certs/dashboards.key
+
+opensearch.hosts: ["https://opensearch:9200"]
+opensearch.username: "kibanaserver"
+opensearch.password: "${KIBANASERVER_PASSWORD}"
+opensearch.ssl.verificationMode: full
+opensearch.ssl.certificateAuthorities:
+  - /usr/share/opensearch-dashboards/config/certs/root-ca.crt
+opensearch.requestHeadersAllowlist:
+  - authorization
+  - securitytenant
+
+opensearch_security.cookie.secure: true
+opensearch_security.multitenancy.enabled: false

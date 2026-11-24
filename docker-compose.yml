@@ -7,10 +7,11 @@
 #    backend    : api + base de données
 #    monitoring : opensearch, dashboards, fluent-bit, mailpit
 #
+#  Sécurité (Marlyse) : ./scripts/gen-certs.sh puis docker compose up -d
+#  Le service security-setup charge les comptes/rôles avant Dashboards et Fluent Bit.
 #  Prochaines étapes :
-#    J2 Kenneth      : sortie OpenSearch dans fluent-bit/fluent-bit.yaml
-#    J2 Marlyse      : certificats maison (gen-certs.sh) + HTTPS Dashboards + comptes dédiés
-#    J4 Précieux     : service "setup" (provisioning as code)
+#    J3 Kenneth/Christ : GeoIP, forward, logs système, métriques USE
+#    J4 Précieux       : service "setup" (provisioning as code)
 # =====================================================================
 
 name: ${COMPOSE_PROJECT_NAME:-g5-opensearch}
@@ -30,10 +31,7 @@ services:
     image: opensearchproject/opensearch:3.9.0
     container_name: g5-opensearch
     environment:
-      cluster.name: g5-cluster
-      node.name: opensearch
-      discovery.type: single-node
-      bootstrap.memory_lock: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
       OPENSEARCH_JAVA_OPTS: "-Xms${OPENSEARCH_HEAP:-1536m} -Xmx${OPENSEARCH_HEAP:-1536m}"
       OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Définir OPENSEARCH_INITIAL_ADMIN_PASSWORD dans .env}
     ulimits:
@@ -42,16 +40,47 @@ services:
     mem_limit: 3g
     volumes:
       - opensearch_data:/usr/share/opensearch/data
+      - ./opensearch/opensearch.yml:/usr/share/opensearch/config/opensearch.yml:ro
+      - ./certs:/usr/share/opensearch/config/certs:ro
     ports:
       - "127.0.0.1:9200:9200"   # API accessible uniquement depuis la machine hôte
     networks: [monitoring]
     healthcheck:
-      test: ["CMD-SHELL", "curl -sk -u \"admin:$${OPENSEARCH_INITIAL_ADMIN_PASSWORD}\" https://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
+      test: ["CMD-SHELL", "curl -sk -o /dev/null -w '%{http_code}' https://localhost:9200 | grep -qE '200|401'"]
       interval: 15s
       timeout: 10s
-      retries: 20
+      retries: 30
       start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [IPC_LOCK]
     restart: unless-stopped
+    logging: *default-logging
+
+  security-setup:
+    image: opensearchproject/opensearch:3.9.0
+    container_name: g5-security-setup
+    user: "1000:1000"
+    entrypoint: ["/bin/bash", "/setup-security.sh"]
+    environment:
+      OPENSEARCH_INITIAL_ADMIN_PASSWORD: ${OPENSEARCH_INITIAL_ADMIN_PASSWORD:?Définir OPENSEARCH_INITIAL_ADMIN_PASSWORD dans .env}
+      KIBANASERVER_PASSWORD: ${KIBANASERVER_PASSWORD:?Définir KIBANASERVER_PASSWORD dans .env}
+      FLUENTBIT_OS_PASSWORD: ${FLUENTBIT_OS_PASSWORD:?Définir FLUENTBIT_OS_PASSWORD dans .env}
+      ANALYST_SOC_PASSWORD: ${ANALYST_SOC_PASSWORD:?Définir ANALYST_SOC_PASSWORD dans .env}
+      ALERTING_ADMIN_PASSWORD: ${ALERTING_ADMIN_PASSWORD:?Définir ALERTING_ADMIN_PASSWORD dans .env}
+    volumes:
+      - ./scripts/setup-security-container.sh:/setup-security.sh:ro
+      - ./opensearch/security:/securityconfig:ro
+      - ./certs:/usr/share/opensearch/config/certs:ro
+    networks: [monitoring]
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: "no"
     logging: *default-logging
 
   # ------------------------------------------------------------------
@@ -61,20 +90,31 @@ services:
     image: opensearchproject/opensearch-dashboards:3.9.0
     container_name: g5-dashboards
     environment:
-      OPENSEARCH_HOSTS: '["https://opensearch:9200"]'
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      KIBANASERVER_PASSWORD: ${KIBANASERVER_PASSWORD:?Définir KIBANASERVER_PASSWORD dans .env}
+      OPENSEARCH_USERNAME: kibanaserver
+      OPENSEARCH_PASSWORD: ${KIBANASERVER_PASSWORD:?Définir KIBANASERVER_PASSWORD dans .env}
     mem_limit: 1g
+    volumes:
+      - ./dashboards/opensearch_dashboards.yml:/usr/share/opensearch-dashboards/config/opensearch_dashboards.yml:ro
+      - ./certs:/usr/share/opensearch-dashboards/config/certs:ro
     ports:
       - "127.0.0.1:5601:5601"
     networks: [monitoring]
     depends_on:
       opensearch:
         condition: service_healthy
+      security-setup:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:5601/api/status | grep -qE '200|401'"]
+      test: ["CMD-SHELL", "curl -sk -o /dev/null -w '%{http_code}' https://localhost:5601/api/status | grep -qE '200|401'"]
       interval: 15s
       timeout: 10s
       retries: 20
       start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     restart: unless-stopped
     logging: *default-logging
 
@@ -90,11 +130,11 @@ services:
     environment:
       OPENSEARCH_HOST: opensearch
       OPENSEARCH_PORT: "9200"
-      # Provisoire : compte admin tant que Marlyse n'a pas créé "fluentbit_writer" (J2)
-      OPENSEARCH_USER: ${FLUENTBIT_OS_USER:-admin}
-      OPENSEARCH_PASSWORD: ${FLUENTBIT_OS_PASSWORD:-${OPENSEARCH_INITIAL_ADMIN_PASSWORD}}
+      OPENSEARCH_USER: ${FLUENTBIT_OS_USER:?Définir FLUENTBIT_OS_USER dans .env}
+      OPENSEARCH_PASSWORD: ${FLUENTBIT_OS_PASSWORD:?Définir FLUENTBIT_OS_PASSWORD dans .env}
     volumes:
       - ./fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml:ro
+      - ./certs/root-ca.crt:/fluent-bit/etc/certs/root-ca.crt:ro
       - nginx_logs:/var/log/nginx:ro              # logs Nginx en lecture seule
       - fluentbit_storage:/var/fluent-bit/storage # tampon disque + position de lecture
     ports:
@@ -104,8 +144,13 @@ services:
     depends_on:
       opensearch:
         condition: service_healthy
+      security-setup:
+        condition: service_completed_successfully
       nginx:
         condition: service_started
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     restart: unless-stopped
     logging: *default-logging
 
@@ -122,6 +167,10 @@ services:
     ports:
       - "${NGINX_PORT:-8080}:80"   # port changeable dans .env si 8080 est déjà pris
     networks: [dmz, backend]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE, CHOWN, SETUID, SETGID]
     depends_on:
       api:
         condition: service_healthy   # Nginx résout "api" au démarrage : l'API doit être prête
@@ -148,6 +197,9 @@ services:
       APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:?Définir APP_DEMO_PASSWORD dans .env}
     mem_limit: 256m
     networks: [backend]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     depends_on:
       db:
         condition: service_healthy
@@ -175,6 +227,8 @@ services:
       - db_data:/var/lib/postgresql/data
       - ./targets/db:/docker-entrypoint-initdb.d:ro
     networks: [backend]
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -195,6 +249,12 @@ services:
     container_name: g5-attacker
     profiles: ["attack"]
     networks: [dmz]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
     environment:
       BASE_URL: http://nginx
       APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
@@ -218,6 +278,9 @@ services:
     ports:
       - "127.0.0.1:8025:8025"   # interface web
     networks: [monitoring]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
     restart: unless-stopped
     logging: *default-logging
 

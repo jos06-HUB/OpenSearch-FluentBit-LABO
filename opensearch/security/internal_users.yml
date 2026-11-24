@@ -1,0 +1,46 @@
+---
+_meta:
+  type: internalusers
+  config_version: 2
+
+admin:
+  hash: "@ADMIN_HASH@"
+  reserved: false
+  hidden: false
+  backend_roles:
+    - "admin"
+  attributes:
+    department: "monitoring"
+  static: false
+
+kibanaserver:
+  hash: "@KIBANASERVER_HASH@"
+  reserved: false
+  hidden: false
+  backend_roles: []
+  attributes: {}
+  static: false
+
+fluentbit_writer:
+  hash: "@FLUENTBIT_HASH@"
+  reserved: false
+  hidden: false
+  backend_roles: []
+  attributes: {}
+  static: false
+
+analyst_soc:
+  hash: "@ANALYST_HASH@"
+  reserved: false
+  hidden: false
+  backend_roles: []
+  attributes: {}
+  static: false
+
+alerting_admin:
+  hash: "@ALERTING_HASH@"
+  reserved: false
+  hidden: false
+  backend_roles: []
+  attributes: {}
+  static: false

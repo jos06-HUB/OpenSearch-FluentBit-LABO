@@ -1,0 +1,49 @@
+---
+_meta:
+  type: rolesmapping
+  config_version: 2
+
+all_access:
+  reserved: false
+  hidden: false
+  users:
+    - "admin"
+  backend_roles: []
+  hosts: []
+  and_backend_roles: []
+
+kibana_server:
+  reserved: false
+  hidden: false
+  users:
+    - "kibanaserver"
+  backend_roles: []
+  hosts: []
+  and_backend_roles: []
+
+fluentbit_writer:
+  reserved: false
+  hidden: false
+  users:
+    - "fluentbit_writer"
+  backend_roles: []
+  hosts: []
+  and_backend_roles: []
+
+analyst_soc:
+  reserved: false
+  hidden: false
+  users:
+    - "analyst_soc"
+  backend_roles: []
+  hosts: []
+  and_backend_roles: []
+
+alerting_admin:
+  reserved: false
+  hidden: false
+  users:
+    - "alerting_admin"
+  backend_roles: []
+  hosts: []
+  and_backend_roles: []

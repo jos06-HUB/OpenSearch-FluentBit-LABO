@@ -1,0 +1,89 @@
+---
+_meta:
+  type: roles
+  config_version: 2
+
+fluentbit_writer:
+  cluster_permissions:
+    - "cluster:monitor/health"
+    - "indices:data/write/bulk"
+    - "indices:admin/auto_create"
+  index_permissions:
+    - index_patterns:
+        - "logs-*"
+      allowed_actions:
+        - "indices:data/write/index"
+        - "indices:data/write/bulk*"
+        - "indices:data/write/update"
+        - "indices:admin/create"
+        - "indices:admin/auto_create"
+        - "indices:admin/exists"
+        - "indices:admin/get"
+        - "indices:admin/mapping/put"
+      masked_fields: []
+      fls: []
+  tenant_permissions: []
+
+analyst_soc:
+  cluster_permissions:
+    - "cluster_monitor"
+    - "indices:data/read/search"
+    - "indices:data/read/msearch"
+    - "indices:data/read/field_caps"
+    - "indices:admin/analyze"
+  index_permissions:
+    - index_patterns:
+        - "logs-*"
+        - "metrics-*"
+      allowed_actions:
+        - "read"
+        - "search"
+        - "indices:monitor/*"
+      masked_fields: []
+      fls: []
+    - index_patterns:
+        - ".opensearch_dashboards*"
+        - ".kibana*"
+      allowed_actions:
+        - "read"
+        - "search"
+      masked_fields: []
+      fls: []
+  tenant_permissions:
+    - tenant_patterns:
+        - "global_tenant"
+      allowed_actions:
+        - "kibana_all_read"
+
+alerting_admin:
+  cluster_permissions:
+    - "cluster_monitor"
+    - "cluster:admin/opendistro/alerting/*"
+    - "cluster:admin/opensearch/alerting/*"
+    - "cluster:admin/opendistro/notifications/*"
+    - "cluster:admin/opensearch/notifications/*"
+    - "indices:data/read/search"
+    - "indices:data/read/field_caps"
+  index_permissions:
+    - index_patterns:
+        - "logs-*"
+        - "metrics-*"
+      allowed_actions:
+        - "read"
+        - "search"
+      masked_fields: []
+      fls: []
+    - index_patterns:
+        - ".opendistro-alerting*"
+        - ".opensearch-alerting*"
+        - ".opendistro-notifications*"
+        - ".opensearch-notifications*"
+      allowed_actions:
+        - "read"
+        - "search"
+        - "write"
+        - "indices:admin/create"
+        - "indices:admin/auto_create"
+      masked_fields: []
+      fls: []
+  tenant_permissions: []

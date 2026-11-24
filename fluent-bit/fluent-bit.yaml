@@ -59,11 +59,10 @@ pipeline:
       time_key: "@timestamp"
       # OpenSearch 2+ n'a plus de "type" de document
       suppress_type_name: on
-      # Chiffrement : OpenSearch n'accepte que HTTPS.
-      # PROVISOIRE : vérification du certificat désactivée tant que les certificats de démo
-      # sont en place. Dès que la CA de Marlyse existe (J2) : tls.verify on + tls.ca_file.
+      # Chiffrement : CA maison générée par scripts/gen-certs.sh, vérification complète.
       tls: on
-      tls.verify: off
+      tls.verify: on
+      tls.ca_file: /fluent-bit/etc/certs/root-ca.crt
       # Fiabilité : jusqu'à 10 nouvelles tentatives, tampon disque limité à 256 Mo
       # (storage.path du service + storage.type filesystem de l'input)
       retry_limit: 10

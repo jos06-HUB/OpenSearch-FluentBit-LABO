@@ -9,11 +9,12 @@ d'une infrastructure web, **OpenSearch** les indexe en texte intégral, **OpenSe
 
 ---
 
-## Déploiement en 3 commandes
+## Déploiement en 4 commandes
 
 ```bash
 git clone https://github.com/jos06-HUB/OpenSearch-FluentBit-LABO.git && cd OpenSearch-FluentBit-LABO
-cp .env.example .env && nano .env && ./scripts/preflight.sh     # remplacer les mots de passe A_REMPLACER
+cp .env.example .env && nano .env                 # remplacer TOUS les A_REMPLACER (dont les comptes de service)
+./scripts/gen-certs.sh && ./scripts/preflight.sh  # CA + certificats maison, puis vérification machine
 docker compose up -d
 ```
 
@@ -22,8 +23,8 @@ Vérifier : `docker compose ps` → tous les services doivent être `healthy`.
 
 | Interface | Adresse | Identifiants |
 |---|---|---|
-| OpenSearch Dashboards | http://localhost:5601 | `admin` / mot de passe défini dans `.env` |
-| API OpenSearch | https://localhost:9200 (hôte uniquement) | idem |
+| OpenSearch Dashboards | **https**://localhost:5601 (accepter notre CA une fois) | `admin` / mot de passe défini dans `.env`, ou `analyst_soc` en lecture seule |
+| API OpenSearch | https://localhost:9200 (hôte uniquement) | idem, certificat `certs/root-ca.crt` |
 | Site cible (Nginx) | http://localhost:8080 (`NGINX_PORT`) | — |
 | Mailpit (alertes e-mail) | http://localhost:8025 | — |
 
@@ -48,8 +49,9 @@ Prérequis : Docker + Docker Compose v2, ~4 Go de RAM libres, `vm.max_map_count 
 
 | Service | Image | Rôle |
 |---|---|---|
-| `opensearch` | opensearchproject/opensearch:3.9.0 | Indexation et recherche (heap 1,5 Go) |
-| `dashboards` | opensearchproject/opensearch-dashboards:3.9.0 | Interface, tableaux de bord |
+| `opensearch` | opensearchproject/opensearch:3.9.0 | Indexation et recherche (heap 1,5 Go), TLS maison |
+| `security-setup` | opensearchproject/opensearch:3.9.0 | One-shot : hachage des mots de passe + users/rôles via `securityadmin.sh` |
+| `dashboards` | opensearchproject/opensearch-dashboards:3.9.0 | Interface HTTPS, tableaux de bord |
 | `fluent-bit` | fluent/fluent-bit:5.1.5 | Collecte, parsing, enrichissement *(J2)* |
 | `nginx` | nginx:1.30.7-alpine | Cible : serveur web / reverse proxy, logs JSON |
 | `api` | build local | Cible : application *(J1-J2)* |
@@ -97,7 +99,7 @@ Règles de travail sur le dépôt : [docs/CONTRIBUER.md](docs/CONTRIBUER.md).
 - [x] Pré-vérification de la machine (`scripts/preflight.sh`)
 - [x] Application cible derrière Nginx
 - [ ] Collecte Fluent Bit → OpenSearch (Nginx, application, système, GeoIP)
-- [ ] Certificats TLS maison, HTTPS Dashboards, comptes et rôles dédiés
+- [x] Certificats TLS maison, HTTPS Dashboards, comptes et rôles dédiés (`opensearch/README.md`)
 - [ ] Tableaux de bord « Vue Direction » et « Vue Exploitation »
 - [ ] 4 alertes (2 infrastructure, 2 sécurité) + notifications Mailpit / Discord
 - [ ] `scenario.sh` — Épreuve du feu

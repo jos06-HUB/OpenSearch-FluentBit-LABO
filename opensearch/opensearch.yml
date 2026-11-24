@@ -1,0 +1,28 @@
+---
+cluster.name: g5-cluster
+node.name: opensearch
+network.host: 0.0.0.0
+discovery.type: single-node
+bootstrap.memory_lock: true
+
+plugins.security.ssl.transport.pemcert_filepath: certs/opensearch.crt
+plugins.security.ssl.transport.pemkey_filepath: certs/opensearch.key
+plugins.security.ssl.transport.pemtrustedcas_filepath: certs/root-ca.crt
+plugins.security.ssl.transport.enforce_hostname_verification: true
+
+plugins.security.ssl.http.enabled: true
+plugins.security.ssl.http.pemcert_filepath: certs/opensearch.crt
+plugins.security.ssl.http.pemkey_filepath: certs/opensearch.key
+plugins.security.ssl.http.pemtrustedcas_filepath: certs/root-ca.crt
+
+plugins.security.allow_default_init_securityindex: true
+plugins.security.authcz.admin_dn:
+  - "C=BJ,L=AbomeyCalavi,O=Groupe5,OU=Monitoring,CN=admin"
+plugins.security.nodes_dn:
+  - "C=BJ,L=AbomeyCalavi,O=Groupe5,OU=Monitoring,CN=opensearch"
+
+plugins.security.restapi.roles_enabled:
+  - "all_access"
+  - "security_rest_api_access"
+plugins.security.audit.type: internal_opensearch
+cluster.routing.allocation.disk.threshold_enabled: false

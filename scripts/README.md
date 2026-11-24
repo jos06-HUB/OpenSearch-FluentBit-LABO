@@ -5,13 +5,15 @@
 | Script | Rôle | Auteur | Statut |
 |---|---|---|---|
 | `preflight.sh` | Vérifie Docker, `vm.max_map_count`, RAM, `.env`, ports | Précieux | fait |
-| `gen-certs.sh` | Génère la PKI locale (CA + certificats) dans `certs/` | Marlyse | J2 |
+| `gen-certs.sh` | Génère la PKI locale (CA + certificats nœud, admin, dashboards) dans `certs/` | Marlyse | fait |
+| `setup-security-container.sh` | Hache les mots de passe et applique users/rôles via `securityadmin.sh` (service `security-setup`) | Marlyse | fait |
 | `traffic.sh` | Trafic normal continu | Gille-Christ | J1 |
 | `setup.sh` | Provisioning au démarrage : templates, ISM, dashboards, canaux et moniteurs via l'API | Précieux (+ Jerry, Christ) | J4 |
 
 ## À livrer (Précieux)
 - [x] Socle `docker-compose.yml` : réseaux, volumes, healthchecks, limites mémoire
 - [x] `preflight.sh`
+- [x] `gen-certs.sh` + service `security-setup` (Marlyse) — à lancer avant `docker compose up -d`
 - [ ] **J2** — Intégration des services `api` et `fluent-bit`
 - [ ] **J4** — Conteneur `setup` (one-shot) exécutant `setup.sh` une fois OpenSearch `healthy`
 - [ ] **J5** — README final, test de déploiement en 3 commandes
