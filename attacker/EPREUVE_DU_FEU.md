@@ -61,7 +61,7 @@ immédiatement si la cible est injoignable.
 
 | Minute | Action | Ce que montre l'écran |
 |---|---|---|
-| 10:00 | Ouvrir `http://localhost:5601` → Discover | Index `logs-nginx-*`, trafic normal visible |
+| 10:00 | Ouvrir `https://localhost:5601` → Discover | Index `logs-nginx-*`, trafic normal visible |
 | 10:30 | Lancer `./scripts/traffic.sh --rate 2` en fond | Quelques centaines de lignes, statuts 2xx |
 | 11:00 | Lancer `./scenario.sh` et lire la Phase 0 | Cible `healthy`, annonce des 3 phases |
 | 11:30 | Phase 1 — DoS | Compteur qui monte, 10 IP `X-Forwarded-For`, pic dans Discover |

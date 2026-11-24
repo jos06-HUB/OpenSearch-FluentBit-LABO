@@ -288,7 +288,7 @@ fi
 pause
 
 step "Phase 5/5 — Où vérifier la détection"
-printf '  \033[1mDashboards\033[0m  : http://localhost:5601 -> Discover, index logs-nginx-*'
+printf '  \033[1mDashboards\033[0m  : https://localhost:5601 -> Discover, index logs-nginx-*'
 printf '\n'
 printf '  Recherches utiles :\n'
 printf '    uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*\n'
