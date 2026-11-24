@@ -135,6 +135,8 @@ services:
       OPENSEARCH_PORT: "9200"
       OPENSEARCH_USER: ${FLUENTBIT_OS_USER:?Définir FLUENTBIT_OS_USER dans .env}
       OPENSEARCH_PASSWORD: ${FLUENTBIT_OS_PASSWORD:?Définir FLUENTBIT_OS_PASSWORD dans .env}
+      # Journal systemd de l'hôte (Kali, Fedora…) ; vide = pas de lecture du journal (Windows, Mac)
+      SYSTEMD_JOURNAL_PATH: ${SYSTEMD_JOURNAL_PATH:-}
     volumes:
       - ./fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml:ro
       - ./certs/root-ca.crt:/fluent-bit/etc/certs/root-ca.crt:ro

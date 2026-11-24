@@ -1,12 +1,15 @@
 # =====================================================================
 #  Fluent Bit 5.1.5 — configuration de collecte (Groupe 5)
 #
-#  Squelette du service : Précieux · Sortie OpenSearch : Kenneth (J2)
-#    - lecture des logs d'accès Nginx (JSON) avec reprise après redémarrage ;
-#    - envoi vers OpenSearch dans l'index logs-nginx-AAAA.MM.JJ (HTTPS).
+#  Squelette du service : Précieux · Sorties OpenSearch : Kenneth (J2, J3)
+#  4 flux, 4 index (un par jour) :
+#    nginx.access   logs d'accès Nginx (JSON)             -> logs-nginx-AAAA.MM.JJ
+#    app.*          logs de l'API (driver Docker fluentd) -> logs-app-AAAA.MM.JJ
+#    system.*       logs de la machine hôte               -> logs-system-AAAA.MM.JJ
+#    metrics.*      CPU, mémoire, disque, réseau          -> metrics-AAAA.MM.JJ
 #  Les variables OPENSEARCH_HOST, OPENSEARCH_PORT, OPENSEARCH_USER et
 #  OPENSEARCH_PASSWORD sont fournies par docker-compose.yml.
-#  Les types des champs sont fixés par templates/logs-nginx.json (à charger AVANT
+#  Les types des champs sont fixés par templates/*.json (à charger AVANT
 #  le premier envoi : voir templates/README.md).
 #  Snippets de Christ (J3) : voir fluent-bit/christ/.
 # =====================================================================
@@ -32,8 +35,30 @@ parsers:
     time_format: "%Y-%m-%dT%H:%M:%S%z"
     time_keep: on
 
+  # L'API écrit une ligne JSON par événement ; "time" en ISO 8601 avec microsecondes
+  - name: app_json
+    format: json
+    time_key: time
+    time_format: "%Y-%m-%dT%H:%M:%S.%L%z"
+    time_keep: on
+
+  # Logs système texte. Deux formats existent selon la distribution :
+  #   récent (Ubuntu 24.04, Debian 12) : 2026-11-24T10:44:01.123456+01:00 hote sshd[812]: message
+  #   classique                         : Nov 24 10:44:01 hote sshd[812]: message
+  - name: syslog_iso
+    format: regex
+    regex: '^(?<time>\d{4}-\d{2}-\d{2}T[^ ]+) (?<host>[^ ]+) (?<ident>[^ :\[]+)(?:\[(?<pid>\d+)\])?: (?<message>.*)$'
+    time_key: time
+    time_format: "%Y-%m-%dT%H:%M:%S.%L%z"
+  - name: syslog_bsd
+    format: regex
+    regex: '^(?<time>[A-Z][a-z]{2} +\d+ \d{2}:\d{2}:\d{2}) (?<host>[^ ]+) (?<ident>[^ :\[]+)(?:\[(?<pid>\d+)\])?: (?<message>.*)$'
+    time_key: time
+    time_format: "%b %d %H:%M:%S"
+
 pipeline:
   inputs:
+    # --- Nginx (J2) ---------------------------------------------------
     - name: tail
       tag: nginx.access
       path: /var/log/nginx/access.json
@@ -43,6 +68,99 @@ pipeline:
       read_from_head: true
       storage.type: filesystem
       mem_buf_limit: 16M
+
+    # --- API (J3) : Docker envoie la sortie de l'API ici (driver fluentd, tag app.api) ---
+    # Le port est publié sur 127.0.0.1 uniquement (voir docker-compose.yml).
+    - name: forward
+      listen: 0.0.0.0
+      port: 24224
+      buffer_chunk_size: 1M
+      buffer_max_size: 8M
+      storage.type: filesystem
+
+    # --- Logs système de l'hôte (J3), montés en lecture seule dans /var/log/host ---
+    # Debian / Ubuntu : fichiers texte. S'ils n'existent pas (Kali, Fedora…),
+    # Fluent Bit ne lit simplement rien et continue sans erreur.
+    - name: tail
+      tag: system.file
+      path: /var/log/host/auth.log,/var/log/host/syslog
+      db: /var/fluent-bit/storage/tail-system.db
+      skip_long_lines: on
+      storage.type: filesystem
+      mem_buf_limit: 8M
+    # Distributions sans fichier syslog (Kali, Fedora…) : journal systemd.
+    # Chemin donné par SYSTEMD_JOURNAL_PATH (.env). Vide (Windows, Mac) : rien n'est lu,
+    # mais Fluent Bit démarre (avec un chemin en dur absent, il refuserait de démarrer).
+    # read_from_tail : on ne réimporte pas des semaines d'historique au premier démarrage.
+    - name: systemd
+      tag: system.journal
+      path: ${SYSTEMD_JOURNAL_PATH}
+      db: /var/fluent-bit/storage/systemd.db
+      read_from_tail: on
+      strip_underscores: on
+      lowercase: on
+      storage.type: filesystem
+      mem_buf_limit: 8M
+
+    # --- Métriques USE (J3) : une mesure toutes les 10 s ---
+    # cpu, mem et disk voient toute la machine (/proc/stat, /proc/diskstats et la
+    # mémoire ne sont pas isolés par Docker). netif mesure l'interface du conteneur.
+    - name: cpu
+      tag: metrics.cpu
+      interval_sec: 10
+    - name: mem
+      tag: metrics.mem
+      interval_sec: 10
+    - name: disk
+      tag: metrics.disk
+      interval_sec: 10
+    - name: netif
+      tag: metrics.netif
+      interface: eth0
+      interval_sec: 10
+
+  filters:
+    # --- Bruit : les sondes de santé ne sont pas des visites (faussent INFRA-01) ---
+    - name: grep
+      match: nginx.access
+      exclude: uri ^/health
+
+    # --- API : le message JSON arrive sous forme de texte dans le champ "log" ---
+    - name: parser
+      match: app.*
+      key_name: log
+      parser: app_json
+      reserve_data: on          # garde container_name, container_id, source (ajoutés par Docker)
+    - name: grep
+      match: app.*
+      exclude: route ^/health
+    # Lignes non JSON (démarrage de gunicorn) : le texte brut devient "message"
+    - name: modify
+      match: app.*
+      rename: ["log message"]
+      add: ["service api"]
+
+    # --- Système : découpage des lignes texte (essaie le format récent puis le classique) ---
+    - name: parser
+      match: system.file
+      key_name: log
+      parser: [syslog_iso, syslog_bsd]
+      reserve_data: on
+    - name: modify
+      match: system.file
+      rename: ["log message"]
+      add: ["source file"]
+    # Journal systemd : on ne garde que les champs utiles, avec les mêmes noms que les fichiers
+    - name: record_modifier
+      match: system.journal
+      allowlist_key: [message, hostname, syslog_identifier, pid, priority, systemd_unit]
+    - name: modify
+      match: system.journal
+      rename: ["hostname host", "syslog_identifier ident"]
+      add: ["source journal"]
+    - name: modify
+      match: system.*
+      add: ["service host"]
 
   outputs:
     # Logs Nginx -> OpenSearch, un index par jour : logs-nginx-AAAA.MM.JJ
@@ -68,5 +186,71 @@ pipeline:
       retry_limit: 10
       storage.total_limit_size: 256M
       # En cas de rejet par OpenSearch, la raison exacte apparaît dans les logs de Fluent Bit
+      trace_error: on
+      buffer_size: 512KB
+
+    # Logs de l'API -> logs-app-AAAA.MM.JJ (mêmes réglages de sécurité et de fiabilité)
+    - name: opensearch
+      match: app.*
+      host: ${OPENSEARCH_HOST}
+      port: ${OPENSEARCH_PORT}
+      http_user: ${OPENSEARCH_USER}
+      http_passwd: ${OPENSEARCH_PASSWORD}
+      logstash_format: on
+      logstash_prefix: logs-app
+      logstash_dateformat: "%Y.%m.%d"
+      time_key: "@timestamp"
+      include_tag_key: on       # champ "tag" : app.api
+      tag_key: tag
+      suppress_type_name: on
+      tls: on
+      tls.verify: on
+      tls.ca_file: /fluent-bit/etc/certs/root-ca.crt
+      retry_limit: 10
+      storage.total_limit_size: 128M
+      trace_error: on
+      buffer_size: 512KB
+
+    # Logs système -> logs-system-AAAA.MM.JJ
+    - name: opensearch
+      match: system.*
+      host: ${OPENSEARCH_HOST}
+      port: ${OPENSEARCH_PORT}
+      http_user: ${OPENSEARCH_USER}
+      http_passwd: ${OPENSEARCH_PASSWORD}
+      logstash_format: on
+      logstash_prefix: logs-system
+      logstash_dateformat: "%Y.%m.%d"
+      time_key: "@timestamp"
+      include_tag_key: on       # champ "tag" : system.file ou system.journal
+      tag_key: tag
+      suppress_type_name: on
+      tls: on
+      tls.verify: on
+      tls.ca_file: /fluent-bit/etc/certs/root-ca.crt
+      retry_limit: 10
+      storage.total_limit_size: 128M
+      trace_error: on
+      buffer_size: 512KB
+
+    # Métriques -> metrics-AAAA.MM.JJ (fluentbit_writer doit avoir le droit d'écrire dans metrics-*)
+    - name: opensearch
+      match: metrics.*
+      host: ${OPENSEARCH_HOST}
+      port: ${OPENSEARCH_PORT}
+      http_user: ${OPENSEARCH_USER}
+      http_passwd: ${OPENSEARCH_PASSWORD}
+      logstash_format: on
+      logstash_prefix: metrics
+      logstash_dateformat: "%Y.%m.%d"
+      time_key: "@timestamp"
+      include_tag_key: on       # champ "tag" : metrics.cpu, metrics.mem, metrics.disk, metrics.netif
+      tag_key: tag
+      suppress_type_name: on
+      tls: on
+      tls.verify: on
+      tls.ca_file: /fluent-bit/etc/certs/root-ca.crt
+      retry_limit: 10
+      storage.total_limit_size: 64M
       trace_error: on
       buffer_size: 512KB

@@ -1,0 +1,52 @@
+{
+  "index_patterns": ["logs-app-*"],
+  "priority": 100,
+  "_meta": {
+    "description": "Logs de l'API cible (driver Docker fluentd -> Fluent Bit), Groupe 5"
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic_templates": [
+        { "textes_en_keyword": {
+            "match_mapping_type": "string",
+            "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+      ],
+      "properties": {
+        "@timestamp":     { "type": "date" },
+        "time":           { "type": "date" },
+        "level":          { "type": "keyword" },
+        "service":        { "type": "keyword" },
+        "event":          { "type": "keyword" },
+        "message": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+        },
+        "method":         { "type": "keyword" },
+        "route":          { "type": "keyword" },
+        "query": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 2048 } }
+        },
+        "status":         { "type": "integer" },
+        "duration_ms":    { "type": "float" },
+        "sql_ms":         { "type": "float" },
+        "user":           { "type": "keyword" },
+        "client_ip":      { "type": "ip", "ignore_malformed": true },
+        "user_agent": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+        },
+        "error":          { "type": "keyword" },
+        "detail":         { "type": "text" },
+        "container_name": { "type": "keyword" },
+        "container_id":   { "type": "keyword" },
+        "source":         { "type": "keyword" },
+        "tag":            { "type": "keyword" }
+      }
+    }
+  }
+}
