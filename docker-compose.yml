@@ -9,8 +9,11 @@
 #
 #  Sécurité (Marlyse) : ./scripts/gen-certs.sh puis docker compose up -d
 #  Le service security-setup charge les comptes/rôles avant Dashboards et Fluent Bit.
+#  Collecte (J3) : l'API envoie ses logs à Fluent Bit (driver fluentd, port
+#  24224 lié à 127.0.0.1) ; Fluent Bit lit les logs système (/var/log/host)
+#  et /proc de la machine (/host/proc) en lecture seule.
 #  Prochaines étapes :
-#    J3 Kenneth/Christ : GeoIP, forward, logs système, métriques USE
+#    J3 Kenneth/Christ : GeoIP, input forward, logs système, métriques USE
 #    J4 Précieux       : service "setup" (provisioning as code)
 # =====================================================================
 
@@ -137,8 +140,11 @@ services:
       - ./certs/root-ca.crt:/fluent-bit/etc/certs/root-ca.crt:ro
       - nginx_logs:/var/log/nginx:ro              # logs Nginx en lecture seule
       - fluentbit_storage:/var/fluent-bit/storage # tampon disque + position de lecture
+      - /var/log:/var/log/host:ro                 # logs système de la machine (logs-system-*)
+      - /proc:/host/proc:ro                       # état de la machine : disque, réseau (metrics-*)
     ports:
       - "127.0.0.1:2020:2020"   # santé et métriques du pipeline, machine hôte uniquement
+      - "127.0.0.1:24224:24224" # réception des logs de l'API (driver fluentd de Docker)
     mem_limit: 256m
     networks: [monitoring]
     depends_on:
@@ -211,7 +217,16 @@ services:
       retries: 6
       start_period: 15s
     restart: unless-stopped
-    logging: *default-logging
+    # Logs de l'API envoyés à Fluent Bit (input forward, tag app.api -> logs-app-*).
+    # C'est Docker (sur la machine hôte) qui envoie : d'où l'adresse 127.0.0.1.
+    # Mode asynchrone : si Fluent Bit est arrêté, l'API démarre et répond quand même.
+    # "docker compose logs api" continue de fonctionner (copie locale de Docker).
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        tag: app.api
 
   # ------------------------------------------------------------------
   #  Cible 3 — PostgreSQL
