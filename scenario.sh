@@ -10,7 +10,7 @@ SQLI_COUNT=15
 BRUTE_COUNT=40
 LATENCY=1
 LATENCY_SECONDS=360
-LATENCY_RATE=5
+LATENCY_RATE=3
 PAUSE=1
 BASE_URL=""
 QUIET=0
@@ -28,7 +28,7 @@ Options :
       --brute N         Nombre de tentatives de login (défaut : 40)
       --no-latency      Ignore la phase de latence INFRA-03
       --latency-seconds N  Durée de la phase latence (défaut : 360)
-      --latency-rate N  Requêtes par seconde pendant la latence (défaut : 5)
+      --latency-rate N  Requêtes par seconde pendant la latence (défaut : 3)
       --no-pause        Enchaîne les phases sans attendre
   -q, --quiet           Réduit la verbosité
   -h, --help            Affiche cette aide
@@ -91,13 +91,9 @@ API_CONTAINER="g5-api"
 API_THROTTLED=0
 restore_api() {
   if [ "$API_THROTTLED" -eq 1 ]; then
-    docker update --cpu-quota -1 --cpu-period 0 "$API_CONTAINER" >/dev/null 2>&1 || true
-    NANOCPUS="$(docker inspect "$API_CONTAINER" --format '{{.HostConfig.NanoCpus}}' 2>/dev/null || true)"
-    if [ "$NANOCPUS" != "0" ]; then
-      docker compose -f "$ROOT/docker-compose.yml" up -d --force-recreate --no-deps api >/dev/null 2>&1 || true
-    fi
+    docker update --cpus "$(nproc)" "$API_CONTAINER" >/dev/null 2>&1 || true
     API_THROTTLED=0
-    info "CPU de $API_CONTAINER restauré (NanoCpus=0)"
+    info "CPU de $API_CONTAINER restauré ($(nproc) CPU, sans redémarrage)"
   fi
 }
 cleanup() {
@@ -278,11 +274,13 @@ else
     restore_api
     NANOCPUS="$(docker inspect "$API_CONTAINER" --format '{{.HostConfig.NanoCpus}}' 2>/dev/null || true)"
     ok "Latence terminée : $(count_codes "$LAT_CODES")"
-    info "  CPU après restauration : NanoCpus=$NANOCPUS (0 attendu)"
+    info "  CPU après restauration : NanoCpus=$NANOCPUS ($(nproc) CPU × 1000000000 attendu)"
     LAT_504="$(awk '$1==504 {n++} END {print n+0}' "$LAT_CODES")"
     LAT_401="$(awk '$1==401 {n++} END {print n+0}' "$LAT_CODES")"
+    LAT_000="$(awk '$1=="000" {n++} END {print n+0}' "$LAT_CODES")"
     if [ "$LAT_504" -gt 0 ]; then warn "$LAT_504 réponses 504 pendant la latence."; else ok "Aucun 504 pendant la latence."; fi
     if [ "$LAT_401" -gt 0 ]; then warn "$LAT_401 réponses 401 pendant la latence."; else ok "Aucun 401 pendant la latence."; fi
+    if [ "$LAT_000" -gt 0 ]; then warn "$LAT_000 requêtes abandonnées (code 499 dans Nginx) : réduire --latency-rate."; else ok "Aucune requête abandonnée."; fi
   else
     warn "Impossible de limiter le CPU de $API_CONTAINER : phase latence ignorée."
   fi
