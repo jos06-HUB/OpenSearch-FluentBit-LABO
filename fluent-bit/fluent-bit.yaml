@@ -89,7 +89,7 @@ pipeline:
       skip_long_lines: on
       storage.type: filesystem
       mem_buf_limit: 8M
-    # Distributions sans fichier syslog (Kali, Fedora…) : journal systemd.
+    # Machines sans fichier /var/log/syslog (Fedora, Kali sans rsyslog…) : journal systemd.
     # Chemin donné par SYSTEMD_JOURNAL_PATH (.env). Vide (Windows, Mac) : rien n'est lu,
     # mais Fluent Bit démarre (avec un chemin en dur absent, il refuserait de démarrer).
     # read_from_tail : on ne réimporte pas des semaines d'historique au premier démarrage.
