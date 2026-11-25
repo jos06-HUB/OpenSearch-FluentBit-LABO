@@ -22,12 +22,13 @@
   seuils, protocole d'incident).
 
 ## À livrer
-- [ ] **J1** — Créer un serveur/salon Discord d'équipe + webhook ; URL dans `.env` (`DISCORD_WEBHOOK_URL`), **jamais dans Git**
-      → `scripts/test-webhook.sh` prêt ; **blocage : le salon/webhook doit être créé par Christ**
+- [x] **J1** — Serveur Discord `G5 - Monitoring & Alertes`, salon `#alertes` et webhook `Spidey Bot` créés ;
+      URL dans `.env` (`DISCORD_WEBHOOK_URL`), **jamais dans Git**
+      → message de test reçu dans `#alertes` (HTTP 204) ; reprise possible avec `scripts/test-webhook.sh`
 - [x] **J3** — `channels/` : canal SMTP → Mailpit et canal webhook → Discord (plugin *Notifications*)
 - [x] **J3** — 2 premières alertes fonctionnelles (INFRA-01 et SEC-01)
 - [x] **J3** — **Case Discord** : le canal `channel-discord` est câblé dans les 5 moniteurs
-      (actions `Message Discord`) ; il ne reste qu'à renseigner `DISCORD_WEBHOOK_URL` dans `.env`
+      (actions `Message Discord`) ; webhook renseigné dans `.env` et testé (HTTP 204)
 - [x] **J3** — INFRA-03 (bonus) : latence p95 > 1 s / 5 min, `monitors/INFRA-03-latence.json`
 - [x] **J4** — `monitors/` : les alertes finales en JSON (rechargées par `setup-alerts.sh`)
 
