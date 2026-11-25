@@ -28,7 +28,7 @@
                 },
                 {
                   "query_string": {
-                    "query": "uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*) OR user_agent:*sqlmap*",
+                    "query": "uri:(*UNION* OR *SELECT* OR *SLEEP* OR *information_schema*) OR uri.keyword:*1=1* OR user_agent:*sqlmap*",
                     "analyze_wildcard": true
                   }
                 }

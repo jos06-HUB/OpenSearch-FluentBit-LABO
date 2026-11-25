@@ -167,7 +167,7 @@ Les seuils de disponibilité et de SLO reprennent les objectifs du projet (99,5 
 passage au rouge à 95 % de disponibilité n'est pas arbitraire : il correspond au seuil de 5 %
 d'erreurs serveur de l'alerte INFRA-02, de sorte que le tableau de bord ne contredit jamais une
 alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre
-plusieurs dizaines de requêtes malveillantes (89 sur la capture ci-dessous, scénario partiel) pour deux attaques, chacune signalée par une seule
+plusieurs dizaines de requêtes malveillantes (55 lors de l'Épreuve du feu du 25/11) pour deux attaques, chacune signalée par une seule
 alerte (SEC-01 et SEC-02). Toute requête malveillante le fait passer à l'orange, et dix ou
 plus au rouge.
 
@@ -180,7 +180,8 @@ rouge pour une seule minute dégradée.
 ![Vue Direction](../captures/klervie-vue-direction-v2.png)
 
 La capture a été prise juste après l'Épreuve du feu du 25 novembre (trente dernières minutes) :
-31 629 requêtes reçues, **53 requêtes malveillantes** (rouge), une disponibilité de **99,1 %**
+31 629 requêtes reçues, **53 requêtes malveillantes** (rouge ; 55 depuis la correction du motif
+`1=1`, voir §6.6), une disponibilité de **99,1 %**
 et un respect du SLO de **95,9 %**, tous deux en orange. Chaque couleur s'explique par un
 événement réel : les 300 erreurs 5xx de la panne de l'API font descendre la disponibilité sous
 99,5 %, les requêtes du « site lent » font sortir le SLO de la zone verte. Avant le scénario,
