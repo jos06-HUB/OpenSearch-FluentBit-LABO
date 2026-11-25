@@ -22,6 +22,7 @@
         "@timestamp": { "type": "date" },
         "tag":        { "type": "keyword" },
         "cpu_p":      { "type": "float" },
+        "mem_p":      { "type": "float" },
         "user_p":     { "type": "float" },
         "system_p":   { "type": "float" },
         "Mem": {

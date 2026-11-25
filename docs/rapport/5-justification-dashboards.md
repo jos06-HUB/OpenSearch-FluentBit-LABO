@@ -65,7 +65,7 @@ carte, grâce au filtre GeoIP) ; le panneau CPU et RAM repose sur `metrics-*`.
 | Derniers logs d'erreur | Que s'est-il passé exactement ? | recherche sauvegardée `status:[400 TO 599]`, triée par date décroissante | tout franchissement d'alerte | lire la requête brute, puis ouvrir Discover pour l'analyse |
 | Top 10 pays sources | D'où vient le trafic ? | `terms` sur `client_geo.country_name` | pas d'alerte, lecture qualitative | repérer un pays inhabituel avant de filtrer |
 | Carte des sources suspectes | D'où viennent les attaques ? | `geohash` sur `client_geo.location` (`geo_point`), filtré sur les motifs SEC-01 et SEC-02 | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
-| CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `Mem.used / Mem.total` | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
+| CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `mem_p` (RAM réellement utilisée, calculée comme `free` par un filtre Lua de Fluent Bit) | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
 
 Cinq choix méritent une justification explicite.
 
@@ -230,9 +230,12 @@ service `setup` les recharge à chaque `docker compose up -d`.
 1. **Le panneau USE est partiel.** Il montre le CPU et la RAM de l'hôte. Le disque et le réseau
    arrivent bien dans `metrics-*` (balises `metrics.disk` et `metrics.netif`) mais ne sont pas
    encore affichés, faute d'un seuil défini pour les lire.
-2. **Le fond de carte dépend d'un service externe.** Il vient du service de cartes d'OpenSearch
-   (Internet requis). Sans accès, les points restent placés d'après la GeoIP, mais sans fond ; le
-   top 10 des pays de la Vue Exploitation donne alors la lecture par pays.
+2. **Le fond de carte dépend d'un service externe.** Les deux cartes (sources suspectes en Vue
+   Exploitation, visiteurs en Vue Direction) prennent leur fond dans le service de cartes
+   d'OpenSearch (Internet requis). Sans accès, les points restent placés d'après la GeoIP, mais
+   sans fond ; le top 10 des pays de la Vue Exploitation donne alors la lecture par pays. Les
+   positions viennent d'IP publiques simulées (`X-Forwarded-For`) : elles illustrent la chaîne
+   GeoIP, pas une vraie clientèle.
 3. **Les alertes n'ont pas de panneau dédié.** Les seuils sont rappelés dans les titres et dans
    la ligne de seuil de la latence, mais l'état des moniteurs se consulte dans le plugin Alerting.
 
