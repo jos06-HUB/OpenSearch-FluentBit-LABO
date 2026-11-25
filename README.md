@@ -9,17 +9,22 @@ d'une infrastructure web, **OpenSearch** les indexe en texte intégral, **OpenSe
 
 ---
 
-## Déploiement en 4 commandes
+## Déploiement en 3 commandes
 
 ```bash
 git clone https://github.com/jos06-HUB/OpenSearch-FluentBit-LABO.git && cd OpenSearch-FluentBit-LABO
-cp .env.example .env && nano .env                 # remplacer TOUS les A_REMPLACER (dont les comptes de service)
-./scripts/gen-certs.sh && ./scripts/preflight.sh  # CA + certificats maison, puis vérification machine
-docker compose up -d
+./scripts/init.sh        # .env avec mots de passe forts aléatoires, certificats, vérification machine
+docker compose up -d     # tout démarre et se provisionne seul (GeoIP, templates, tableaux de bord, alertes)
 ```
 
-Premier démarrage : ~2 min (téléchargement des images puis démarrage d'OpenSearch).
-Vérifier : `docker compose ps` → tous les services doivent être `healthy`.
+`init.sh` ne remplace que les valeurs `A_REMPLACER` et n'écrase jamais un `.env` existant.
+Les mots de passe sont dans `.env` (jamais versionné) ; pour recevoir les alertes sur Discord,
+y renseigner `DISCORD_WEBHOOK_URL` avant `docker compose up -d`.
+Préférer choisir ses mots de passe : `cp .env.example .env`, remplacer les `A_REMPLACER`, puis lancer `./scripts/init.sh`.
+
+Premier démarrage : 2 à 5 min (téléchargement des images, de la base GeoIP, démarrage d'OpenSearch).
+Vérifier : `docker compose ps` → services `healthy`, `security-setup` et `setup` terminés (`exited (0)`) ;
+bilan du provisioning : `docker compose logs setup` (tout `[OK]`).
 
 | Interface | Adresse | Identifiants |
 |---|---|---|
@@ -36,7 +41,7 @@ Prérequis : Docker + Docker Compose v2, ~4 Go de RAM libres, `vm.max_map_count 
 ## Architecture
 
 ```
- [attacker] ──HTTP──▶ [nginx] ──▶ [api] ──▶ [db PostgreSQL]          réseaux : dmz / backend (interne)
+ [scenario.sh] ─HTTP─▶ [nginx] ──▶ [api] ──▶ [db PostgreSQL]          réseaux : dmz / backend (interne)
                          │ logs JSON          │ logs conteneurs
                          ▼                    ▼
                     [fluent-bit]  parsing · GeoIP · TLS            réseau : monitoring
@@ -55,10 +60,9 @@ Prérequis : Docker + Docker Compose v2, ~4 Go de RAM libres, `vm.max_map_count 
 | `setup` | build local (alpine:3.22 + curl, jq) | One-shot : base GeoIP, templates, tableaux de bord, alertes (Monitoring as Code) |
 | `fluent-bit` | fluent/fluent-bit:5.1.5 | Collecte, parsing, enrichissement GeoIP |
 | `nginx` | nginx:1.30.7-alpine | Cible : serveur web / reverse proxy, logs JSON |
-| `api` | build local | Cible : application *(J1-J2)* |
+| `api` | build local (python:3.12-slim) | Cible : API Flask (produits, login), logs JSON envoyés à Fluent Bit |
 | `db` | postgres:17.12-alpine | Cible : base de données |
 | `mailpit` | axllent/mailpit:v1.33.1 | Réception des e-mails d'alerte |
-| `attacker` | build local | Exécution de `scenario.sh` *(J3)* |
 
 ---
 
