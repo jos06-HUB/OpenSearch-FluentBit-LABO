@@ -177,18 +177,18 @@ en 401). Les deux pourcentages sont calculés par un rapport de filtres sur l'en
 période, et non sur le dernier intervalle, afin d'éviter qu'un chiffre isolé ne s'affiche en
 rouge pour une seule minute dégradée.
 
-![Vue Direction](../captures/klervie-vue-direction.png)
+![Vue Direction](../captures/klervie-vue-direction-v2.png)
 
-La capture a été prise pendant une exécution **partielle** de `scenario.sh`, et non pendant une
-Épreuve du feu complète : la phase de déni de service n'a envoyé que quelques dizaines de
-requêtes au lieu de plus de 30 000 (anomalie du script lancé dans un terminal, signalée à
-l'équipe), et la phase d'erreurs 5xx n'existe pas encore. Les valeurs ne sont donc pas celles
-d'une Épreuve du feu : elles montrent que chaque panneau réagit. La disponibilité reste à
-100 % (aucune erreur 5xx), le respect du SLO tombe à 16,8 % et passe au rouge parce que la
-phase « site lent » représente presque tout le trafic de la période, 89 requêtes malveillantes
-sont comptées (rouge) sur 1 230 requêtes reçues, et la courbe montre le pic d'activité. Hors
-scénario, aucune requête malveillante n'apparaît. Cette capture sera refaite avec une Épreuve
-du feu complète.
+La capture a été prise juste après l'Épreuve du feu du 25 novembre (trente dernières minutes) :
+31 629 requêtes reçues, **53 requêtes malveillantes** (rouge), une disponibilité de **99,1 %**
+et un respect du SLO de **95,9 %**, tous deux en orange. Chaque couleur s'explique par un
+événement réel : les 300 erreurs 5xx de la panne de l'API font descendre la disponibilité sous
+99,5 %, les requêtes du « site lent » font sortir le SLO de la zone verte. Avant le scénario,
+le même tableau affichait 100 % de disponibilité et aucune requête malveillante.
+
+La disponibilité à 99,1 % ne contredit pas l'alerte INFRA-02, qui a mesuré 62 % d'erreurs : le
+tableau couvre trente minutes, le moniteur les cinq dernières. C'est précisément le rôle des
+deux outils : l'alerte réagit vite sur une fenêtre courte, la Vue Direction résume la période.
 
 La carte « Origine des visiteurs » répond à une question de direction : d'où vient notre
 trafic, et un pays inattendu apparaît-il ? Elle s'appuie sur le champ `client_geo.location`
