@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Charge les canaux et les 4 moniteurs dans OpenSearch via l'API (idempotent).
+# Charge les canaux et les 5 moniteurs dans OpenSearch via l'API (idempotent).
 # Les secrets sont lus dans .env et ne sont jamais affiches ni versions.
 set -uo pipefail
 
@@ -80,7 +80,7 @@ printf '== Provisioning des alertes Groupe 5 -> %s\n' "$OS_URL"
 apply_config email-account-mailpit.json
 apply_config email-channel-mailpit.json
 apply_config webhook-channel-discord.json
-for file in INFRA-01-volume.json INFRA-02-5xx.json SEC-01-sqli.json SEC-02-bruteforce.json; do
+for file in INFRA-01-volume.json INFRA-02-5xx.json SEC-01-sqli.json SEC-02-bruteforce.json INFRA-03-latence.json; do
   apply_monitor "$file"
 done
 printf '\nVérifier dans Dashboards : Alerting -> Monitors, puis Notifications -> Channels.\n'
