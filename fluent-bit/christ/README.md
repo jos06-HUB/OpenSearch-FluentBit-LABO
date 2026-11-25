@@ -9,7 +9,9 @@ métriques USE. Ils ne modifient pas le service `fluent-bit` de `docker-compose.
 
 1. Télécharger la base libre **DB-IP City Lite** : `./fluent-bit/christ/geoip/download-geoip.sh`
    → `fluent-bit/christ/geoip/dbip-city-lite.mmdb` (fichier **non versionné**, voir `.gitignore`).
-   À faire **avant** `docker compose up -d` : le filtre `geoip2` ouvre la base au démarrage.
+   À faire **avant** `docker compose up -d` : le filtre `geoip2` ouvre la base au démarrage ;
+   si elle manque, **Fluent Bit redémarre en boucle**. Le script essaie le mois courant puis
+   les deux mois précédents si l'édition n'est pas encore publiée (`MONTHS_BACK`).
    City Lite (et non Country Lite) fournit la ville et les coordonnées nécessaires à la carte.
 2. `christ/config/geoip.yaml` est intégré dans la section `filters` de `fluent-bit.yaml`
    (filtres `geoip2` puis deux `nest` pour obtenir des objets imbriqués).
