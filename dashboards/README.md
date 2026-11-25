@@ -12,11 +12,11 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
   - **SLO** proposé : 99 % des requêtes en moins de 500 ms, disponibilité ≥ 99,5 %
 - [x] **J1** — Maquette papier/Excalidraw des 2 tableaux de bord
 - [x] **J2** — Premier index pattern `logs-nginx-*` (champ de temps `@timestamp`) sur l'index réel `logs-nginx-2026.11.23`, et premier panneau de la Vue Exploitation : « Codes HTTP dans le temps » (`count(*)` par `status`, histogramme de dates sur `@timestamp`). Objets exportés dans `saved_objects/vue-exploitation.ndjson`
-- [ ] **J3** — Index patterns : `logs-nginx-*` et `logs-app-*` **faits**, restent `logs-system-*`, `metrics-*`
+- [x] **J3** — Index patterns : `logs-nginx-*`, `logs-app-*`, `logs-system-*`, `metrics-*`
 - [x] **J3** — **Vue Direction / Synthèse métier** (Klervie) : 5 panneaux (disponibilité, respect du SLO, requêtes malveillantes détectées, requêtes reçues, activité dans le temps), exportés dans `saved_objects/vue-direction.ndjson`. **La carte mondiale des visiteurs reste à ajouter** dès que le filtre GeoIP alimente `client_geo.location`
-- [ ] **J3** — **Vue Exploitation / Technique** (Jerry) : **8 panneaux faits** (requêtes par minute, latence p50/p95/p99, codes HTTP, top 10 IP, top 10 URL en erreur, top User-Agents, requêtes suspectes, derniers logs d'erreur), exportés dans `saved_objects/vue-exploitation.ndjson`. **Restent** : la carte des attaquants (GeoIP, Christ) et CPU/RAM (`metrics-*`, Kenneth)
+- [x] **J4** — **Vue Exploitation v2** (Jerry) : 11 panneaux (requêtes par minute, latence `request_time` p50/p95/p99 avec seuil à 1 s, codes HTTP, top 10 IP, top 10 URL en erreur, top User-Agents, requêtes suspectes, CPU et RAM de l'hôte, carte des sources suspectes, top 10 pays, derniers logs d'erreur), exportés dans `saved_objects/vue-exploitation.ndjson`. Index patterns `metrics-*` et `logs-system-*` dans `saved_objects/index-patterns.ndjson`
 - [x] **J4** — Recherches sauvegardées pour la démo : 10 sur 10 créées et exportées dans `saved_objects/recherches-sauvegardees.ndjson` (la n° 4 utilise l'index pattern `logs-app-*`)
-- [ ] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson` (rechargés par `scripts/setup.sh`) : l'export J2 existe déjà (`saved_objects/vue-exploitation.ndjson`, 3 objets avec références), rechargées automatiquement par le service `setup` (`scripts/setup.sh`) à chaque `docker compose up -d`
+- [x] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson`, rechargés par le service `setup` (PR #25) à chaque `docker compose up -d`. Exporter ses modifications en NDJSON **avant** chaque `up`, sinon `setup` les écrase
 - [ ] Rapport : **Justification des dashboards** (une capture + une phrase de justification par panneau) : la partie Vue Exploitation est rédigée dans `docs/rapport/5-justification-dashboards.md`, la Vue Direction est rédigée au §5.4 (la case reste non cochée tant que la carte GeoIP manque)
 
 ## Terminé quand

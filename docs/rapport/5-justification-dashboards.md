@@ -50,21 +50,22 @@ Quatre règles ont guidé la construction.
 ## 5.3 Vue Exploitation, panneau par panneau
 
 Le tableau ci-dessous reprend les indicateurs du document `dashboards/indicateurs.md`, avec
-la question posée et l'action attendue. Les huit premiers panneaux reposent uniquement sur
-`logs-nginx-*`. Les deux derniers dépendent de livraisons du J3, signalées comme telles.
+la question posée et l'action attendue. Dix panneaux reposent sur `logs-nginx-*` (dont la
+carte, grâce au filtre GeoIP) ; le panneau CPU et RAM repose sur `metrics-*`.
 
 | Panneau | Question posée | Indicateur et requête | Seuil et alerte | Décision |
 |---|---|---|---|---|
 | Débit de requêtes | Le trafic est-il normal ? | `count(*)` par minute (`date_histogram` sur `@timestamp`) | plus de 2 000 par minute, INFRA-01 | qualifier un pic, puis filtrer par IP et par URL |
 | Codes HTTP dans le temps | Le service répond-il correctement ? | `count(*)` ventilé par `status` | plus de 5 % de 5xx sur 5 minutes, INFRA-02 | identifier l'URL et le service en cause |
-| Latence p50, p95, p99 | Est-ce lent ? | `percentiles` sur `request_time` | p95 supérieur à 1 s sur 5 minutes, INFRA-03 | comparer à `upstream_response_time` pour séparer réseau et applicatif |
+| Latence p50, p95, p99 | Est-ce lent ? | `percentiles` sur `request_time`, avec une ligne de seuil à 1 s | p95 supérieur à 1 s sur 5 minutes, INFRA-03 | comparer à `upstream_response_time` pour séparer réseau et applicatif |
 | Top 10 IP sources | Qui appelle ? | `terms` sur `client_ip` | plus de 20 échecs de connexion par minute et par IP, SEC-02 | bloquer l'adresse ou ouvrir une investigation |
 | Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri.keyword`, filtré sur `status >= 400` | corrélé à INFRA-02 (5xx) et SEC-02 (401) | corriger la route ou revenir en arrière |
 | Top User-Agents | Avec quel outil ? | `terms` sur `user_agent.keyword` | présence de `sqlmap`, `nikto`, `nmap`, SEC-01 | qualifier l'attaque et conserver les preuves |
 | Requêtes suspectes | Est-ce une attaque ? | filtre `uri` sur `UNION`, `SELECT`, `1=1`, `SLEEP`, `information_schema`, et `user_agent` sur `sqlmap` | au moins 5 par minute, SEC-01 | isoler le flux, alerter, garder l'horodatage |
 | Derniers logs d'erreur | Que s'est-il passé exactement ? | recherche sauvegardée `status:[400 TO 599]`, triée par date décroissante | tout franchissement d'alerte | lire la requête brute, puis ouvrir Discover pour l'analyse |
-| Carte des attaquants | D'où vient le trafic ? | `geohash` sur `client_geo.location` (`geo_point`) | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
-| CPU, RAM, disque, réseau | La machine tient-elle ? | USE sur `metrics-*` | seuils à définir au J3 | décider d'un redimensionnement ou d'un arrêt de service |
+| Top 10 pays sources | D'où vient le trafic ? | `terms` sur `client_geo.country_name` | pas d'alerte, lecture qualitative | repérer un pays inhabituel avant de filtrer |
+| Carte des sources suspectes | D'où viennent les attaques ? | `geohash` sur `client_geo.location` (`geo_point`), filtré sur les motifs SEC-01 et SEC-02 | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
+| CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `Mem.used / Mem.total` | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
 
 Quatre choix méritent une justification explicite.
 
@@ -82,17 +83,23 @@ moins de 500 ms) et s'affiche dans la Vue Direction.
 un brute-force (réponses 401) ou un scan de fichiers (404), alors que ce sont précisément les
 attaques à qualifier. L'alerte INFRA-02 reste, elle, calculée sur les seules erreurs 5xx.
 
+**La latence porte son seuil.** La ligne rouge à 1 s est celle de l'alerte INFRA-03 : on voit
+d'un coup d'œil si le p95 franchit le garde-fou, sans lire l'axe. La légende nomme le champ
+mesuré (`request_time`) et le percentile.
+
 **Le top des IP est un panneau d'action.** C'est le seul endroit où l'exploitant passe de la
 constatation à la décision immédiate : bloquer une adresse, ou constater qu'un partenaire
 légitime génère un volume inhabituel.
 
 ![Vue Exploitation](../captures/jerry-vue-exploitation.png)
 
-La capture montre la Vue Exploitation complète sur les quinze dernières minutes : le débit par
-minute et la latence en tête, les codes HTTP et le top des IP, puis les URL en erreur, les
-User-Agents, les requêtes suspectes et les derniers logs d'erreur. Les trois échecs de connexion
-et les trois requêtes d'injection SQL visibles dans les panneaux du bas ont été envoyés à la main
-pour vérifier ces panneaux ; ils restent sous les seuils des alertes.
+La capture montre la Vue Exploitation complète : le débit par minute et la latence (avec son
+seuil à 1 s) en tête, les codes HTTP et le top des IP, puis les URL en erreur, les User-Agents
+et les requêtes suspectes, le CPU et la RAM de l'hôte, la carte des sources suspectes, le top
+des pays et les derniers logs d'erreur.
+Elle a été prise pendant l'exécution de `scenario.sh` : le pic de requêtes par minute, le p95 de
+la latence au-dessus de la ligne rouge à 1 s (phase « site lent »), les 40 échecs de connexion
+de l'IP 185.220.101.5 et les sources suspectes sur la carte sont visibles en quelques secondes.
 
 ## 5.4 Vue Direction
 
@@ -164,18 +171,16 @@ J4.
 
 ## 5.6 Limites assumées à ce stade
 
-Trois éléments manquent encore, et il vaut mieux les nommer que les masquer.
+1. **Le panneau USE est partiel.** Il montre le CPU et la RAM de l'hôte. Le disque et le réseau
+   arrivent bien dans `metrics-*` (balises `metrics.disk` et `metrics.netif`) mais ne sont pas
+   encore affichés, faute d'un seuil défini pour les lire.
+2. **La carte des visiteurs (Vue Direction) reste à ajouter.** La carte des sources suspectes de
+   la Vue Exploitation est en place. Le fond de carte vient d'un serveur WMS public : sans accès
+   à Internet, les points s'affichent mais pas le fond.
+3. **Les alertes n'ont pas de panneau dédié.** Les seuils sont rappelés dans les titres et dans
+   la ligne de seuil de la latence, mais l'état des moniteurs se consulte dans le plugin Alerting.
 
-1. **Les panneaux USE ne sont pas disponibles.** L'index `metrics-*` n'existe pas encore :
-   les journaux d'accès ne contiennent ni charge CPU ni occupation disque. Les jauges
-   correspondantes seront ajoutées dès la livraison des inputs système au J3.
-2. **Les cartes dépendent du filtre GeoIP.** Le champ `client_geo.location` est déjà déclaré en
-   `geo_point` dans le template, mais il n'est pas encore alimenté. La carte des visiteurs
-   (Vue Direction) et la carte des attaquants (Vue Exploitation) ne sont donc pas encore
-   ajoutées : elles resteraient vides tant que le filtre GeoIP ne sera pas actif.
-3. **Le rechargement automatique n'est pas encore en place.** L'export NDJSON existe, mais
-   `scripts/setup.sh` n'est pas écrit : après un `docker compose down -v`, il faut encore
-   réimporter le fichier à la main. C'est le travail prévu au J4.
-
-Ces limites sont cohérentes avec l'avancement réel du projet : la collecte et le premier
-panneau sont livrés, la couche métrique et l'automatisation suivent.
+Le rechargement automatique est en place depuis le service `setup` : après un
+`docker compose down -v` puis `docker compose up -d`, les tableaux de bord reviennent sans
+intervention. Seule contrainte : exporter ses modifications en NDJSON avant chaque `up`, car
+`setup` écrase l'état de Dashboards par la version de Git.
