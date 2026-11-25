@@ -15,7 +15,7 @@
           "country_name":     { "type": "keyword" },
           "country_iso_code": { "type": "keyword" },
           "city_name":        { "type": "keyword" },
-          "location":         { "type": "geo_point" }
+          "location":         { "type": "geo_point", "ignore_malformed": true }
         }
       }
     }
