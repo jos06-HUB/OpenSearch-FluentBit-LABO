@@ -9,7 +9,7 @@ Le cahier des charges impose deux tableaux de bord. Ce ne sont pas deux versions
 
 La **Vue Direction** répond à une question de pilotage : le service est-il disponible, tient-il
 ses engagements, et combien de requêtes malveillantes ont été détectées sur la période ? Elle contient
-cinq ou six gros chiffres avec des seuils vert, orange et rouge, et aucune requête technique.
+quatre gros chiffres avec des seuils vert, orange et rouge, une courbe d'activité, et aucune requête technique.
 Un membre de la direction doit comprendre l'état du service en moins de dix secondes.
 
 La **Vue Exploitation** répond à une question de diagnostic : que se passe-t-il maintenant,
@@ -38,10 +38,12 @@ Quatre règles ont guidé la construction.
 
 1. Chaque panneau répond à une question opérationnelle précise. Un graphique qui ne change
    aucune décision est supprimé.
-2. Chaque panneau affiche son unité et sa fenêtre de temps, par exemple « requêtes par minute
-   sur les 15 dernières minutes ».
-3. Les seuils visuels sont **identiques** à ceux des moniteurs d'alerte du §6. Un dashboard ne
-   doit jamais afficher du vert pendant qu'une alerte critique est déclenchée.
+2. Chaque panneau affiche son unité. La fenêtre de temps est celle du sélecteur, commun à tout le
+   tableau de bord ; la Vue Direction la rappelle en plus dans le titre de chaque chiffre.
+3. Les seuils visuels sont **alignés** sur ceux des moniteurs d'alerte du §6 chaque fois qu'un
+   moniteur existe (par exemple le rouge à 95 % de disponibilité, qui correspond à INFRA-02). Un
+   dashboard ne doit jamais afficher du vert pendant qu'une alerte critique est déclenchée.
+   Quand aucun moniteur n'existe, le seuil est une valeur de travail, signalée comme telle.
 4. Les filtres sont partagés entre les panneaux : sélectionner une adresse IP dans le top 10
    filtre immédiatement la courbe de débit et les codes HTTP de cette adresse.
 
@@ -154,9 +156,10 @@ Trois éléments manquent encore, et il vaut mieux les nommer que les masquer.
 1. **Les panneaux USE ne sont pas disponibles.** L'index `metrics-*` n'existe pas encore :
    les journaux d'accès ne contiennent ni charge CPU ni occupation disque. Les jauges
    correspondantes seront ajoutées dès la livraison des inputs système au J3.
-2. **La carte et le top pays dépendent du filtre GeoIP.** Le champ `client_geo.location` est
-   déjà déclaré en `geo_point` dans le template, mais il n'est pas encore alimenté. Le panneau
-   affichera donc une carte vide tant que le filtre `geoip2` ne sera pas actif.
+2. **Les cartes dépendent du filtre GeoIP.** Le champ `client_geo.location` est déjà déclaré en
+   `geo_point` dans le template, mais il n'est pas encore alimenté. La carte des visiteurs
+   (Vue Direction) et la carte des attaquants (Vue Exploitation) ne sont donc pas encore
+   ajoutées : elles resteraient vides tant que le filtre GeoIP ne sera pas actif.
 3. **Le rechargement automatique n'est pas encore en place.** L'export NDJSON existe, mais
    `scripts/setup.sh` n'est pas écrit : après un `docker compose down -v`, il faut encore
    réimporter le fichier à la main. C'est le travail prévu au J4.
