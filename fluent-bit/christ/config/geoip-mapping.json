@@ -12,8 +12,10 @@
       "user_agent": { "type": "text", "fields": { "keyword": { "type": "keyword", "ignore_above": 2048 } } },
       "client_geo": {
         "properties": {
-          "country_name": { "type": "keyword" },
-          "location": { "type": "geo_point" }
+          "country_name":     { "type": "keyword" },
+          "country_iso_code": { "type": "keyword" },
+          "city_name":        { "type": "keyword" },
+          "location":         { "type": "geo_point" }
         }
       }
     }
