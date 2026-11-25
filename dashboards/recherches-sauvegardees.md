@@ -4,9 +4,8 @@
 **Index :** `logs-nginx-*` (Nginx) et `logs-app-*` (API)
 **Langage :** Lucene (sélecteur de langage de *Discover*, à gauche de la barre de recherche)
 
-> **État :** 9 recherches sur 10 sont créées dans Dashboards et exportées dans
-> `saved_objects/recherches-sauvegardees.ndjson`. La n° 4 (`logs-app-*`) reste à créer dès que
-> cet index existe.
+> **État :** les 10 recherches sont créées dans Dashboards et exportées dans
+> `saved_objects/recherches-sauvegardees.ndjson` (avec les index patterns `logs-nginx` et `logs-app`).
 
 ## 1. À quoi ça sert
 
@@ -41,7 +40,7 @@ Chaque recherche est reliée à une alerte du catalogue (`alerting/README.md`) :
 | 1 | `01 - Trafic normal` | logs-nginx-* | `NOT status:[400 TO 599]` | la baseline avant l'attaque, à comparer avec la suite | début | — |
 | 2 | `02 - Erreurs 5xx` | logs-nginx-* | `status:[500 TO 599]` | la panne / le pic d'erreurs serveur | Épreuve du feu | INFRA-02 |
 | 3 | `03 - SQLi dans l'URI` | logs-nginx-* | `uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` | l'injection telle qu'elle arrive, dans l'URL | SQLi | SEC-01 |
-| 4 | `04 - SQLi côté API` | logs-app-* | `query:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` | la même attaque **décodée**, lisible par un humain | SQLi | SEC-01 |
+| 4 | `04 - SQLi côté API` | logs-app-* | `query:(*UNION* OR *SELECT* OR *SLEEP* OR *information_schema*) OR query.keyword:*1=1*` | la même attaque **décodée**, lisible par un humain | SQLi | SEC-01 |
 | 5 | `05 - Outil sqlmap` | logs-nginx-* | `user_agent.keyword:*sqlmap*` | l'outil utilisé par l'attaquant | SQLi | SEC-01 |
 | 6 | `06 - Brute-force login` | logs-nginx-* | `uri:"/login" AND status:401` | les échecs de connexion en rafale | brute-force | SEC-02 |
 | 7 | `07 - Reconnaissance` | logs-nginx-* | `uri:(*.env* OR *.git* OR *wp-login* OR *phpmyadmin* OR *admin*)` | le scan de fichiers sensibles *(peut rester vide : non généré par `scenario.sh`)* | scan | — |
