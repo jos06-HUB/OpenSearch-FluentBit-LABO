@@ -11,7 +11,8 @@
 #  OPENSEARCH_PASSWORD sont fournies par docker-compose.yml.
 #  Les types des champs sont fixés par templates/*.json (à charger AVANT
 #  le premier envoi : voir templates/README.md).
-#  Snippets de Christ (J3) : voir fluent-bit/christ/.
+#  Snippets de Christ (J3) intégrés ci-dessous (GeoIP, forward, logs système,
+#  métriques USE, enrichissement) : détails dans fluent-bit/christ/README.md.
 # =====================================================================
 
 service:
@@ -124,6 +125,36 @@ pipeline:
     - name: grep
       match: nginx.access
       exclude: uri ^/health
+
+    # --- GeoIP (J3, Christ) : pays / ville / coordonnées du client ----------
+    # Base DB-IP City Lite non versionnée : télécharger avec
+    # ./fluent-bit/christ/geoip/download-geoip.sh AVANT docker compose up -d.
+    # Nginx remplace déjà client_ip par l'IP publique de X-Forwarded-For.
+    - name: geoip2
+      match: nginx.access
+      database: /fluent-bit/geoip/dbip-city-lite.mmdb
+      lookup_key: client_ip
+      record:
+        - client_geo.country_name client_ip %{country.names.en}
+        - client_geo.country_iso_code client_ip %{country.iso_code}
+        - client_geo.city_name client_ip %{city.names.en}
+        - client_geo.location.lat client_ip %{location.latitude}
+        - client_geo.location.lon client_ip %{location.longitude}
+    # Les clés pointillées sont des clés plates : on regroupe d'abord lat/lon
+    # sous client_geo.location (geo_point attendu par templates/logs-nginx.json),
+    # puis toutes les clés client_geo.* sous l'objet client_geo.
+    - name: nest
+      match: nginx.access
+      operation: nest
+      wildcard: client_geo.location.*
+      nest_under: client_geo.location
+      remove_prefix: client_geo.location.
+    - name: nest
+      match: nginx.access
+      operation: nest
+      wildcard: client_geo.*
+      nest_under: client_geo
+      remove_prefix: client_geo.
 
     # --- API : le message JSON arrive sous forme de texte dans le champ "log" ---
     - name: parser

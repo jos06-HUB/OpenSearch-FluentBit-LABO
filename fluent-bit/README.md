@@ -16,7 +16,10 @@ Champs : `time`, `client_ip`, `x_forwarded_for`, `method`, `uri`, `status`, `byt
 - [x] **J2** — Output OpenSearch : `tls On`, vérification de la CA, utilisateur `fluentbit_writer` (avec Marlyse), `Suppress_Type_Name On`, `Retry_Limit`, buffer disque (`storage.path`)
   - Fait (Kenneth) : `tls on`, `suppress_type_name on`, `retry_limit 10`, tampon disque 256 Mo. Pas de `generate_id` : il donne le même identifiant à deux visites identiques dans la même seconde, et OpenSearch n'en garde qu'une (perte de logs pendant le DoS)
   - Fait (Marlyse) : `tls.verify on` + `tls.ca_file` (CA maison), compte `fluentbit_writer`
-- [ ] **J3** — Filtre `geoip2` sur l'IP client (base libre DB-IP Lite `.mmdb` dans `geoip/`, non versionnée — script de téléchargement)
+- [x] **J3** — Filtre `geoip2` sur **`client_ip`** (base libre **DB-IP City Lite** `.mmdb` dans
+  `fluent-bit/christ/geoip/`, non versionnée — script de téléchargement) → `client_geo.country_name`,
+  `client_geo.city_name` et `client_geo.location` (`geo_point`) ; intégré dans `fluent-bit.yaml`
+  avec les filtres `nest`. À télécharger avant `docker compose up -d` (voir `docs/INSTALLATION.md`).
 - [x] **J3** — Input `forward` (24224) : logs de l'API via `logging: driver: fluentd` → `logs-app-*`
   - Le JSON de l'API arrive en texte dans `log` : filtre `parser` → `status`, `route`, `duration_ms`, `event`… ;
     les lignes non JSON (démarrage de gunicorn) sont gardées dans `message`
