@@ -1,0 +1,6 @@
+# Image du service « setup » (provisioning as code, J4).
+# Outils seulement : les scripts et fichiers sont montés en lecture seule par docker-compose.yml.
+FROM alpine:3.22
+RUN apk add --no-cache bash curl jq
+WORKDIR /projet
+CMD ["bash", "/projet/scripts/setup.sh"]
