@@ -48,7 +48,7 @@ Quatre règles ont guidé la construction.
 ## 5.3 Vue Exploitation, panneau par panneau
 
 Le tableau ci-dessous reprend les indicateurs du document `dashboards/indicateurs.md`, avec
-la question posée et l'action attendue. Les sept premiers panneaux reposent uniquement sur
+la question posée et l'action attendue. Les huit premiers panneaux reposent uniquement sur
 `logs-nginx-*`. Les deux derniers dépendent de livraisons du J3, signalées comme telles.
 
 | Panneau | Question posée | Indicateur et requête | Seuil et alerte | Décision |
@@ -57,13 +57,14 @@ la question posée et l'action attendue. Les sept premiers panneaux reposent uni
 | Codes HTTP dans le temps | Le service répond-il correctement ? | `count(*)` ventilé par `status` | plus de 5 % de 5xx sur 5 minutes, INFRA-02 | identifier l'URL et le service en cause |
 | Latence p50, p95, p99 | Est-ce lent ? | `percentiles` sur `request_time` | p95 supérieur à 1 s sur 5 minutes, INFRA-03 | comparer à `upstream_response_time` pour séparer réseau et applicatif |
 | Top 10 IP sources | Qui appelle ? | `terms` sur `client_ip` | plus de 20 échecs de connexion par minute et par IP, SEC-02 | bloquer l'adresse ou ouvrir une investigation |
-| Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri.keyword`, filtré sur `status >= 500` | corrélé à INFRA-02 | corriger la route ou revenir en arrière |
+| Top 10 URL en erreur | Qu'est-ce qui casse ? | `terms` sur `uri.keyword`, filtré sur `status >= 400` | corrélé à INFRA-02 (5xx) et SEC-02 (401) | corriger la route ou revenir en arrière |
 | Top User-Agents | Avec quel outil ? | `terms` sur `user_agent.keyword` | présence de `sqlmap`, `nikto`, `nmap`, SEC-01 | qualifier l'attaque et conserver les preuves |
 | Requêtes suspectes | Est-ce une attaque ? | filtre `uri` sur `UNION`, `SELECT`, `1=1`, `SLEEP`, `information_schema`, et `user_agent` sur `sqlmap` | au moins 5 par minute, SEC-01 | isoler le flux, alerter, garder l'horodatage |
+| Derniers logs d'erreur | Que s'est-il passé exactement ? | recherche sauvegardée `status:[400 TO 599]`, triée par date décroissante | tout franchissement d'alerte | lire la requête brute, puis ouvrir Discover pour l'analyse |
 | Carte des attaquants | D'où vient le trafic ? | `geohash` sur `client_geo.location` (`geo_point`) | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
 | CPU, RAM, disque, réseau | La machine tient-elle ? | USE sur `metrics-*` | seuils à définir au J3 | décider d'un redimensionnement ou d'un arrêt de service |
 
-Trois choix méritent une justification explicite.
+Quatre choix méritent une justification explicite.
 
 **Le débit est une courbe, pas un chiffre.** Un nombre moyen sur une heure masque une rafale
 de trente mille requêtes en trente secondes. La forme du pic est l'information utile : un
@@ -75,9 +76,21 @@ des clients. Le p95 est aussi la mesure de l'alerte INFRA-03 (p95 supérieur à 
 et l'alerte parlent donc le même langage. Le SLO se mesure différemment (99 % des requêtes en
 moins de 500 ms) et s'affiche dans la Vue Direction.
 
+**Le top des URL en erreur inclut les 4xx.** Limité aux erreurs 5xx, il resterait vide pendant
+un brute-force (réponses 401) ou un scan de fichiers (404), alors que ce sont précisément les
+attaques à qualifier. L'alerte INFRA-02 reste, elle, calculée sur les seules erreurs 5xx.
+
 **Le top des IP est un panneau d'action.** C'est le seul endroit où l'exploitant passe de la
 constatation à la décision immédiate : bloquer une adresse, ou constater qu'un partenaire
 légitime génère un volume inhabituel.
+
+![Vue Exploitation](../captures/jerry-vue-exploitation.png)
+
+La capture montre la Vue Exploitation complète sur les quinze dernières minutes : le débit par
+minute et la latence en tête, les codes HTTP et le top des IP, puis les URL en erreur, les
+User-Agents, les requêtes suspectes et les derniers logs d'erreur. Les trois échecs de connexion
+et les trois requêtes d'injection SQL visibles dans les panneaux du bas ont été envoyés à la main
+pour vérifier ces panneaux ; ils restent sous les seuils des alertes.
 
 ## 5.4 Vue Direction
 
