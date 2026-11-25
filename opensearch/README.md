@@ -37,7 +37,7 @@ Dashboards et Fluent Bit ne démarrent qu'après lui.
 |---|---|---|
 | `admin` | Administration complète (`all_access`) — réservé au provisioning | `OPENSEARCH_INITIAL_ADMIN_PASSWORD` |
 | `kibanaserver` | Compte de service interne de Dashboards (pas un login humain) | `KIBANASERVER_PASSWORD` |
-| `fluentbit_writer` | Écriture dans `logs-*` uniquement, **aucune suppression d'index** | `FLUENTBIT_OS_PASSWORD` |
+| `fluentbit_writer` | Écriture dans `logs-*` et `metrics-*` uniquement, **aucune lecture ni suppression d'index** | `FLUENTBIT_OS_PASSWORD` |
 | `analyst_soc` | Lecture seule des logs/métriques et des dashboards | `ANALYST_SOC_PASSWORD` |
 | `alerting_admin` | Moniteurs, canaux de notification, lecture des logs | `ALERTING_ADMIN_PASSWORD` |
 
@@ -97,6 +97,7 @@ docker compose up -d
 - [x] J2 — HTTPS sur OpenSearch Dashboards + `verificationMode: full`
 - [x] J5 — `no-new-privileges`, `cap_drop`, réseau `backend` interne, 9200/5601/8025/2020 sur `127.0.0.1`
 - [x] J5 — Fluent Bit utilise `fluentbit_writer` et vérifie la CA maison
+- [x] J3 — `fluentbit_writer` peut aussi écrire dans `metrics-*` (métriques CPU/RAM/disque/réseau de Fluent Bit)
 - [x] Validation locale — `security-setup` applique les 3 fichiers ; `admin:admin` → 401, suppressions par `fluentbit_writer`/`analyst_soc` → 403
 - [x] Rapport — [Guide de durcissement](../docs/rapport/3-guide-durcissement.md) (tableau avant/après, validation et 6 captures générées)
 
