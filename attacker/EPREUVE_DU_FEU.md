@@ -13,7 +13,7 @@ Il produit cinq familles d'événements distinctes, chacune correspondant à une
 | 2 | Injection SQL (`' OR 1=1--`, `UNION SELECT`, `SLEEP(5)`, `information_schema`, UA `sqlmap`) | ≥ 15 requêtes | `SEC-01` Injection SQL | ≥ 5 occurrences sur 1 min |
 | 3 | Brute-force `/login` (statuts 401, IP unique) | 40 tentatives | `SEC-02` Brute-force | > 20 statuts 401 / IP sur 1 min |
 | 4 | Site lent : CPU de l'API limité à 5 % (`docker update --cpus`) | 3 req/s pendant 6 min | `INFRA-03` Latence p95 | p95 `request_time` > 1 s sur 5 min |
-| 5 | Panne de l'API : conteneur `g5-api` arrêté, Nginx répond 504 | 5 req/s pendant 60 s | `INFRA-02` Erreurs 5xx | > 5 % de 5xx sur 5 min |
+| 5 | Panne de l'API : conteneur `g5-api` arrêté, Nginx répond 502 ou 504 | 5 req/s pendant 60 s | `INFRA-02` Erreurs 5xx | > 5 % de 5xx sur 5 min |
 
 Les phases 4 et 5 viennent **après** le DoS : leurs fenêtres de 5 min ne contiennent plus les 30 000 requêtes,
 sinon elles noieraient les requêtes lentes et les 5xx. L'API est toujours rétablie à la fin (CPU restauré,

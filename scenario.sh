@@ -326,7 +326,7 @@ elif [ -z "$(docker ps --format '{{.Names}}' 2>/dev/null | grep -x "$API_CONTAIN
   warn "Conteneur $API_CONTAINER absent : phase panne ignorée."
 else
   step "Phase 5/6 — Panne de l'API INFRA-02 : $API_CONTAINER arrêté ${OUTAGE_SECONDS}s, ${OUTAGE_RATE} req/s"
-  info "  Nginx ne joint plus l'API -> 504 après 5 s (proxy_connect_timeout). Placée après la latence :"
+  info "  Nginx ne joint plus l'API -> 502 (refus immédiat) ou 504 (après 5 s). Placée après la latence :"
   info "  le DoS est sorti de la fenêtre de 5 min, les 5xx dépassent donc nettement 5 %."
   if docker stop -t 5 "$API_CONTAINER" >/dev/null 2>&1; then
     API_STOPPED=1
@@ -362,7 +362,7 @@ printf '    event: login_failed\n'
 printf '    uri: "/login" and status: 401\n'
 printf '    request_time:>1                         -> latence (INFRA-03)\n'
 printf '    status:504 (pendant la latence)         -> doit rester vide\n'
-printf '    status >= 500 (pendant la panne)        -> 504, panne de l'"'"'API (INFRA-02)\n'
+printf '    status >= 500 (pendant la panne)        -> 502 ou 504, panne de l'"'"'API (INFRA-02)\n'
 printf '    (top 5 client_ip sur la dernière minute) -> pic de volume\n'
 printf '  \033[1mAlertes\033[0m    : http://localhost:8025 (Mailpit) et le salon Discord\n'
 printf '  \033[1mRésultat\033[0m   : %s | latence %s | panne %s\n' "$(count_codes)" "$(count_codes "$LAT_CODES")" "$(count_codes "$OUT_CODES")"

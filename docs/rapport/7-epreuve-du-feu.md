@@ -1,9 +1,9 @@
 # 7. Dossier de l'Épreuve du feu
 
-**Rédacteur : GANSE Gille-Christ** · 3 pages · Soutenance : créneau 10:00 → 18:00
+**Rédacteurs : GANSE Gille-Christ, complété par ZANNOU Précieux** · 3 pages · Soutenance : créneau 10:00 → 18:00
 
-> Les champs marqués `[À COMPLÉTER LE J]` doivent être renseignés avec les valeurs réelles
-> observées pendant la démonstration (heure, nombre de lignes, nom de l'alerte).
+> Chiffres et captures issus de l'Épreuve du feu complète du **25 novembre 2026, de 22 h 53 à
+> 23 h 18** (heure locale), sur le PC du chef d'équipe, stack lancée par `docker compose up -d`.
 
 ## 7.1 Objectif et périmètre
 
@@ -11,125 +11,170 @@ Le cahier des charges (Pilier 5, 3 points) exige la démonstration en direct d'u
 réaliste, de la détection de l'anomalie par OpenSearch, du déclenchement de l'alerte et de
 la remise à l'analyste des éléments nécessaires à la réaction.
 
-Le scénario retenu est une **attaque web à trois temps**, exécutée par `scenario.sh` depuis
-le réseau `dmz` contre notre propre infrastructure (Nginx → API → PostgreSQL) :
+Le scénario retenu est un **incident en cinq temps**, exécuté par `scenario.sh` contre notre
+propre infrastructure (Nginx → API → PostgreSQL), une famille d'événements par alerte du
+catalogue (§6) :
 
-1. un **déni de service** par saturation de requêtes (30 000 lignes de log générées) ;
+1. un **déni de service** par saturation de requêtes (30 000 lignes de log) ;
 2. une **injection SQL** sur le paramètre `search` de `/products` ;
-3. un **brute-force** sur `/login` produisant des statuts 401.
+3. un **brute-force** sur `/login` produisant des statuts 401 ;
+4. un **site lent** : le CPU de l'API est limité à 5 % pendant 6 minutes ;
+5. une **panne de l'API** : le conteneur est arrêté 60 secondes, Nginx renvoie des 5xx.
 
-Aucune cible externe n'est sollicitée. Les adresses utilisées dans l'en-tête
-`X-Forwarded-For` sont des IP publiques géolocalisables (et non les plages réservées
-RFC 5737) ; elles servent uniquement à rendre la carte GeoIP significative.
+Aucune cible externe n'est sollicitée. Les adresses placées dans l'en-tête
+`X-Forwarded-For` sont des IP publiques géolocalisables ; elles servent uniquement à rendre
+la carte GeoIP significative. Les phases 4 et 5 sont **réversibles** : le script rend le CPU
+et redémarre l'API à la fin, même après un Ctrl+C.
 
 ## 7.2 Chaîne de détection mise en œuvre
 
 ```text
-scenario.sh  ──HTTP──▶  nginx (logs JSON)  ──▶  Fluent Bit (parse, GeoIP)
-                                                      │
-                                                      ▼
-                                               OpenSearch  ──▶  Dashboards (Discover)
-                                                      │
-                                                      ├──▶  moniteur INFRA-01 (volume)
-                                                      ├──▶  moniteur SEC-01  (SQLi)
-                                                      └──▶  moniteur SEC-02  (brute-force)
-                                                                │
-                                                                ▼
-                                                  Mailpit + webhook Discord
+scenario.sh ──HTTP──▶ nginx (logs JSON) ──▶ Fluent Bit (parse, GeoIP) ──▶ OpenSearch
+                                                                            │
+          Dashboards (Discover, Vue Exploitation, Vue Direction) ◀─────────┤
+                                                                            │
+     moniteurs : INFRA-01 volume · INFRA-02 5xx · INFRA-03 latence p95       │
+                 SEC-01 SQLi · SEC-02 brute-force  ◀────────────────────────┘
+                                   │
+                                   ▼
+                     Mailpit (e-mail) + webhook Discord (#alertes)
 ```
 
-La valeur ajoutée du scénario est qu'il **exerce les trois familles d'alertes** du catalogue
-(2 infrastructure, 2 sécurité) sans modifier la configuration de la stack : la preuve est
-donc reproductible sur une installation neuve.
+Le scénario **exerce les cinq alertes du catalogue** (3 infrastructure, 2 sécurité) sans
+modifier la configuration de la stack : la preuve est reproductible sur une installation
+neuve, puisque le service `setup` recharge moniteurs et tableaux de bord à chaque démarrage.
 
 ## 7.3 Scénario technique
 
-| Phase | Technique | Entrée | Effet observable | Alerte |
+| Phase | Technique | Volume | Effet observable | Alerte |
 |---|---|---|---|---|
 | 0 | Pré-vérification | `GET /health` | Cible joignable, conteneurs `healthy` | — |
-| 1 | DoS — rafale `curl` parallèle (`xargs -P 16`), 10 IP sources | 30 000 requêtes | ≥ 30 000 lignes dans `access.json`, pic de débit | INFRA-01 |
-| 2 | SQLi — `' OR 1=1--`, `UNION SELECT`, `SLEEP(5)`, `information_schema`, UA `sqlmap` | 15 requêtes | Motifs recherchables en texte intégral | SEC-01 |
-| 3 | Brute-force — 40 mots de passe, IP unique `185.220.101.5` | 40 × 401 | Agrégation par IP > 20 sur 1 min | SEC-02 |
-| 4 | Restitution | Requêtes Dashboards, Mailpit, Discord | Preuves capturées | — |
+| 1 | DoS : rafale `curl` parallèle (`xargs -P 16`), 10 IP sources | 30 000 requêtes | Pic de débit, 30 000 lignes dans `access.json` | INFRA-01 |
+| 2 | SQLi : `' OR 1=1--`, `UNION SELECT`, `SLEEP(5)`, `information_schema`, UA `sqlmap` | 15 + 1 requêtes | Motifs recherchables dans `logs-app-*` (champ `query` décodé) | SEC-01 |
+| 3 | Brute-force : 40 mots de passe, IP unique `185.220.101.5`, UA `hydra` | 40 × 401 | Agrégation par IP > 20 sur 1 min | SEC-02 |
+| 4 | Site lent : `docker update --cpus 0.05` sur l'API, 3 req/s sur `/products` | 360 s | p95 de `request_time` > 1 s | INFRA-03 |
+| 5 | Panne : `docker stop g5-api`, 5 req/s | 60 s | 502 / 504 renvoyés par Nginx | INFRA-02 |
+| 6 | Restitution | — | Discover, tableaux de bord, Mailpit, Discord | — |
 
-Le trafic normal (`scripts/traffic.sh`, 2 req/s) est volontairement maintenu pendant la
-démonstration : il sert de **référence** pour montrer que les seuils ne se déclenchent pas
-en fonctionnement nominal. C'est l'argument de réduction du bruit.
+Les phases 4 et 5 sont placées **après** le DoS : leurs fenêtres de 5 minutes ne contiennent
+plus les 30 000 requêtes de la phase 1, qui sinon noieraient les requêtes lentes et les 5xx
+sous les seuils.
 
-## 7.4 Déroulé et chronologie
+## 7.4 Déroulé et chronologie (25/11, heure locale)
 
 | Heure | Événement | Observation | Capture |
 |---|---|---|---|
-| `[À COMPLÉTER LE J]` | Lancement du trafic normal | ~2 req/s, statuts 2xx | gille-01 |
-| `[À COMPLÉTER LE J]` | Phase 1 — DoS | `[À COMPLÉTER LE J]` lignes en `[À COMPLÉTER LE J]` s | gille-01 |
-| `[À COMPLÉTER LE J]` | Réception INFRA-01 | `[À COMPLÉTER LE J]` (délai : `[À COMPLÉTER LE J]`) | gille-04 |
-| `[À COMPLÉTER LE J]` | Phase 2 — SQLi | `[À COMPLÉTER LE J]` occurrences | gille-02 |
-| `[À COMPLÉTER LE J]` | Réception SEC-01 | `[À COMPLÉTER LE J]` | gille-04 |
-| `[À COMPLÉTER LE J]` | Phase 3 — Brute-force | `[À COMPLÉTER LE J]` × 401 | gille-03 |
-| `[À COMPLÉTER LE J]` | Réception SEC-02 | `[À COMPLÉTER LE J]` | gille-05 |
+| 22:53 | Phase 1 — DoS | 30 000 requêtes, 100 % de 200, en ~5 min (pic : 7 656 req/min) | gille-06a, gille-01 |
+| **22:54:35** | **INFRA-01 reçue** (mail + Discord) | « 3 278 requêtes en 1 minute (seuil 2 000) » — **< 1 min** après le début | christ-mailpit, gille-05 |
+| 22:58:40 | Phase 2 — SQLi | 15 charges depuis 10 IP, 1 requête « espace littéral » refusée (400) | gille-02, gille-06b |
+| 22:59:12 | Phase 3 — Brute-force | 40 × 401 depuis 185.220.101.5 en une minute | gille-03, gille-06c |
+| **22:59:35** | **SEC-01 reçue** | « 13 requêtes SQLi en 1 minute (seuil 5) » — 55 s après l'attaque | christ-mailpit |
+| **22:59:35** | **SEC-02 reçue** | « 40 échecs 401 en 1 min depuis 185.220.101.5 (seuil 20) » — 23 s après | christ-mailpit |
+| 22:59 → 23:05 | Phase 4 — Site lent | 1 074 requêtes : 259 × 200, **815 × 499** (abandon client à 12 s), 0 × 504 | gille-06d, jerry-latence-seuil |
+| **23:06:46** | **INFRA-03 reçue** | « p95 = 12,002 s sur 5 min (seuil 1 s), sur 690 requêtes » | christ-mailpit |
+| 23:08 → 23:09 | Phase 5 — Panne de l'API | 300 requêtes, 300 × 5xx (260 × 502, 40 × 504) ; API redémarrée `healthy` | gille-07 |
+| **23:09:35** | **INFRA-02 reçue** | « 300 erreurs 5xx sur 486 requêtes (seuil 5 %) », soit 62 % | gille-04 |
+| 23:18 | Restitution | Vue Direction : disponibilité 99,1 %, SLO 95,9 %, 53 requêtes malveillantes | klervie-vue-direction-v2 |
+
+**Bilan : cinq alertes sur cinq, chacune reçue une seule fois, par e-mail et sur Discord.**
+Les trois alertes à fenêtre d'une minute arrivent en moins d'une minute ; INFRA-03 et
+INFRA-02, évaluées toutes les cinq minutes, arrivent au passage suivant du moniteur.
 
 ## 7.5 Preuves de détection
 
-Les captures sont conservées dans `docs/captures/` avec le préfixe `gille-` :
+Toutes les captures sont dans `docs/captures/`.
 
 | Preuve | Fichier | Ce qu'elle démontre |
 |---|---|---|
-| Pic de volume | `gille-01-volume.png` | Écart net entre trafic normal et rafale |
-| Recherche SQLi | `gille-02-sqli.png` | Recherche instantanée des motifs malveillants |
-| Brute-force | `gille-03-bruteforce.png` | 401 agrégés par IP source |
-| E-mail d'alerte | `gille-04-alerte-mail.png` | Notification réelle dans Mailpit |
-| Webhook | `gille-05-alerte-discord.png` | Notification externe reçue |
-| Console | `gille-06-scenario-terminal.png` | Compteurs et phases du script |
+| Pic de volume | `gille-01-volume.png` | Deux rafales de 30 000 requêtes (répétition de midi et démonstration du soir) au-dessus d'un trafic quasi nul |
+| Recherche SQLi | `gille-02-sqli.png` | Les 15 charges retrouvées en une requête, avec l'IP source et la requête décodée |
+| Brute-force | `gille-03-bruteforce.png` | 40 statuts 401, une seule IP, une seule minute |
+| E-mail d'alerte | `gille-04-alerte-mail.png` | Notification INFRA-02 reçue dans Mailpit, avec ses chiffres |
+| Webhook | `gille-05-alerte-discord.png` | Les cinq notifications reçues dans le salon `#alertes` |
+| Console | `gille-06-scenario-terminal.png` (+ `06a` à `06d`) | Compteurs de chaque phase, CPU restauré, API redémarrée |
+| Panne | `gille-07-panne-5xx.png` | Codes 499 (site lent) puis 502 / 504 (panne) dans le temps |
+| Boîte d'alertes | `christ-mailpit-5-alertes.png` | Les cinq e-mails et leur ordre d'arrivée |
+| Moniteurs | `christ-moniteurs.png` | Cinq moniteurs actifs, aucune erreur d'exécution |
+| Latence | `jerry-latence-seuil.png` | p50 / p95 / p99 franchissant la ligne de seuil à 1 s |
 
-Requêtes utilisées dans Discover (à recopier telles quelles le jour J) :
+Requêtes utilisées dans Discover :
+
 ```text
-uri: *UNION* or uri: *SLEEP* or uri: *information_schema* or user_agent: *sqlmap*
-query: *UNION* or query: *SLEEP* or query: *information_schema* or user_agent: *sqlmap*
-event: login_failed
-uri: "/login" and status: 401
+# logs-app-* : injection SQL décodée par l'API
+query.keyword:*1=1* or query:*UNION* or query:*SLEEP*
+# logs-nginx-* : brute-force, latence, panne
+uri:"/login" and status:401
+request_time > 1
+status >= 500
 ```
-L'API de Kenneth écrit l'injection **décodée** dans `query` et les échecs de connexion
-dans `event: login_failed` : ces deux champs sont plus fiables que `uri`, encodée par Nginx.
+
+L'API écrit l'injection **décodée** dans `query` : `1=1` n'est retrouvé que par le
+sous-champ `query.keyword`, le champ texte découpant `1=1` en deux jetons.
 
 ## 7.6 Analyse post-incident
 
-**Détection.** Le délai entre l'envoi des requêtes et l'apparition du pic dans Discover dépend
-de la fréquence du pipeline Fluent Bit et de la fenêtre du moniteur (1 minute pour INFRA-01).
-Ce délai est mesuré pendant la démo et annoté dans le tableau §7.4.
+**Détection.** Les trois attaques « rapides » (DoS, SQLi, brute-force) sont détectées en moins
+d'une minute : leur moniteur s'exécute chaque minute sur une fenêtre d'une minute. INFRA-03 et
+INFRA-02 portent sur cinq minutes, car une minute lente ou quelques erreurs isolées ne
+justifient pas de réveiller l'astreinte ; le prix est un délai pouvant atteindre cinq minutes.
 
-**Qualification.** Chaque ligne de log porte `client_ip`, `uri`, `status`, `user_agent` et
-`request_time`. L'analyste peut donc répondre aux questions « qui, quoi, quand, quel résultat »
-sans ouvrir une seconde source de données : c'est le bénéfice direct du parsing JSON de Nginx.
+**Qualification.** Chaque alerte donne directement le chiffre qui la justifie (volume, nombre
+de tentatives, IP source, p95, taux d'erreur) et renvoie vers la recherche sauvegardée ou le
+panneau à ouvrir. Dans Discover, chaque ligne porte `client_ip`, `client_geo`, `uri`, `status`,
+`user_agent` et `request_time` : l'analyste répond à « qui, quoi, quand, avec quel résultat »
+sans changer d'outil. La carte place l'attaquant principal (185.220.101.5) en Allemagne.
 
-**Réduction du bruit.** Le trafic normal à 2 req/s reste très en dessous du seuil de
-2 000 req/min. La fenêtre d'1 minute et le throttling des actions évitent d'émettre une
-alerte par rafale. Le brute-force est agrégé **par IP** : une seule IP franchit le seuil,
-ce qui évite de confondre 40 utilisateurs légitimes avec une attaque.
+**Réduction du bruit.** Chaque alerte n'a été émise **qu'une fois**, alors que les conditions
+sont restées vraies plusieurs minutes : le throttling de 10 minutes regroupe une attaque en
+une notification. Le brute-force est agrégé **par IP** : 40 échecs venant d'une seule
+adresse, et non 40 utilisateurs qui se trompent.
 
-**Limites.** Les IP sources sont simulées dans `X-Forwarded-For`. Nginx n'accepte cet en-tête
-que des proxys de confiance (`set_real_ip_from` limité aux réseaux privés Docker) : `client_ip`
-contient donc l'IP publique simulée, ce qui a été vérifié dans les logs Nginx et API.
-En production, il faudrait restreindre `set_real_ip_from` à l'adresse exacte du proxy amont,
-sinon un attaquant pourrait falsifier son IP.
+**Ce qui ne s'est pas passé comme prévu.**
+
+- **Le site n'a pas seulement ralenti, il a saturé.** Lors de la répétition de midi, le
+  p95 était de 2,59 s sans aucun abandon. Le soir, sur une machine plus chargée (RAM utilisée
+  à ~75 %), l'API limitée à 5 % de CPU n'a plus suivi 3 requêtes par seconde : la file
+  d'attente a grossi, et 815 requêtes sur 1 074 ont été abandonnées par le client au bout de
+  12 s (code 499). Le p95 mesuré (12 s) est donc un **plancher** fixé par le délai du client,
+  pas la vraie latence. L'alerte reste juste, mais la phase doit être recalibrée sur le PC
+  de démonstration (2 req/s ou 10 % de CPU).
+- **La panne donne des 502 et des 504.** Selon que Nginx obtient un refus de connexion
+  immédiat ou attend la fin de son délai de connexion (5 s), il répond 502 ou 504. Les deux
+  sont des 5xx : INFRA-02 les compte de la même façon.
+- **Deux chiffres à ne pas confondre.** INFRA-02 mesure 62 % d'erreurs sur cinq minutes,
+  alors que la Vue Direction affiche 99,1 % de disponibilité sur trente minutes. Les deux
+  sont exacts : la fenêtre n'est pas la même, et la Vue Direction passe bien à l'orange.
+
+**Limites.** Les IP sources sont simulées dans `X-Forwarded-For` ; Nginx n'accepte cet
+en-tête que des réseaux privés Docker (`set_real_ip_from`). En production, il faudrait le
+restreindre à l'adresse exacte du proxy amont, sinon un attaquant pourrait falsifier son IP.
+L'attaquant et la supervision tournent sur la même machine : une attaque lourde consomme
+aussi les ressources d'OpenSearch, ce qui ne serait pas le cas avec un collecteur séparé.
 
 ## 7.7 Recommandations
 
-- Bloquer l'IP source `185.220.101.5` et ajouter une règle de limitation de débit sur `/login`.
-- Ajouter une règle WAF (ou un filtre Fluent Bit) sur `UNION SELECT`, `SLEEP(` et `sqlmap`.
-- Garder `traffic.sh` comme **tests de non-régression** : après chaque modification des
-  moniteurs, le trafic normal ne doit déclencher aucune alerte.
-- Conserver une vidéo de secours (`attacker/record-demo.sh`) en cas de panne réseau le jour J.
+- Bloquer l'IP `185.220.101.5` et limiter le débit sur `/login` (`limit_req` dans Nginx).
+- Ajouter une règle WAF (ou un filtre en amont) sur `UNION SELECT`, `SLEEP(` et `sqlmap`.
+- Ajouter une alerte dédiée « service indisponible » (contrôle de santé de l'API) : la panne
+  est aujourd'hui vue à travers les 5xx, avec jusqu'à cinq minutes de délai.
+- Recalibrer la phase de latence sur la machine de démonstration et fermer les autres
+  applications avant de lancer le scénario.
+- Harmoniser les messages : le message Discord d'INFRA-02 ne reprend pas les chiffres du mail,
+  et la latence d'INFRA-03 s'affiche sans arrondi (« 12.001999855041504 s »).
+- Conserver une vidéo de secours (`attacker/record-demo.sh`) en cas de panne le jour J.
 
 ## 7.8 Commandes de rejeu
 
 ```bash
-./scripts/preflight.sh && docker compose up -d
-./scripts/traffic.sh --rate 2 &
-./scenario.sh --lines 30000
+docker compose up -d                     # setup recharge moniteurs et tableaux de bord
+./scenario.sh                            # 5 phases, pause entre chaque (~20 min)
 
-# Variante rapide (répétition) :
-./scenario.sh --lines 3000 --no-pause
+# Répétition rapide, sans latence ni panne :
+./scenario.sh --lines 3000 --no-pause --no-latency --no-outage
 
-# Depuis le conteneur attacker (sans rien installer sur le PC) :
-docker compose --profile attack run --rm attacker ./scenario.sh --lines 30000
+# Recalibrage de la phase de latence :
+./scenario.sh --latency-rate 2 --latency-seconds 300
 ```
+
+À lancer **dans un terminal**, depuis la racine du dépôt. Le script lit `NGINX_PORT` dans
+`.env` ; il rend toujours le CPU à l'API et la redémarre à la fin.
