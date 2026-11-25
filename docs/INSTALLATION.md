@@ -31,19 +31,20 @@ Dans le dossier du projet :
 ```bash
 cp .env.example .env        # remplacer TOUTES les valeurs A_REMPLACER, dont les 4 comptes de service
 ./scripts/gen-certs.sh      # CA + certificats nœud/admin/dashboards dans certs/ (non versionné)
-./fluent-bit/christ/geoip/download-geoip.sh  # base DB-IP City Lite (non versionnée)
 ./scripts/preflight.sh      # tout doit être [OK]
-docker compose up -d
-docker compose ps           # tout est "healthy", sauf security-setup qui doit être "exited (0)"
+docker compose up -d        # 1re fois : 2 à 5 min (téléchargements), Internet nécessaire
+docker compose ps           # tout est "healthy", sauf security-setup et setup : "exited (0)"
+docker compose logs setup   # bilan du provisioning : tout doit être [OK]
 ```
 
-> ⚠️ **Base GeoIP obligatoire avant le démarrage.** Le filtre `geoip2` ouvre
-> `fluent-bit/christ/geoip/dbip-city-lite.mmdb` au lancement de Fluent Bit. Si le fichier est absent,
-> **Fluent Bit plante en boucle** (`cannot open database` dans ses logs) et aucun log n'est collecté.
-> Lance `download-geoip.sh` **avant** `docker compose up -d` et vérifie le fichier avec
-> `ls -lh fluent-bit/christ/geoip/`. Le script essaie l'édition du mois courant, puis les deux mois
-> précédents si elle n'est pas encore publiée (variable `MONTHS_BACK` pour aller plus loin).
-> À automatiser dans `scripts/setup.sh` au J4.
+**Rien d'autre à faire à la main :** le service `setup` (`scripts/setup.sh`) s'exécute après OpenSearch
+et Dashboards, et **avant** Fluent Bit. Il télécharge la base GeoIP DB-IP City Lite (non versionnée ;
+mois courant, puis les deux précédents si besoin), charge les 4 index templates, importe les tableaux
+de bord et les recherches, puis crée les canaux et les 5 alertes. Il est relancé à chaque
+`docker compose up -d` (idempotent) ; pour le relancer seul : `docker compose run --rm setup`.
+
+> ⚠️ Le code fait foi : `setup` **écrase** les tableaux de bord de même identifiant.
+> Exporter ses modifications en NDJSON (`dashboards/saved_objects/`) **avant** de relancer la stack.
 
 Puis ouvrir **https**://localhost:5601 (accepter le certificat de notre CA une fois) et se connecter avec
 `admin` et le mot de passe du `.env`, ou avec `analyst_soc` pour une session en lecture seule.
@@ -54,7 +55,8 @@ Puis ouvrir **https**://localhost:5601 (accepter le certificat de notre CA une f
 |---|---|
 | `permission denied ... docker.sock` | Se déconnecter/reconnecter après `usermod -aG docker` |
 | OpenSearch redémarre en boucle | `vm.max_map_count` trop bas, ou RAM insuffisante (`docker stats`) |
-| Fluent Bit redémarre en boucle (`geoip2: cannot open database`) | Base `.mmdb` absente : lancer `./fluent-bit/christ/geoip/download-geoip.sh`, puis `docker compose restart fluent-bit` |
+| `setup` en `exited (1)` : Fluent Bit ne démarre pas | Lire `docker compose logs setup` : base GeoIP non téléchargée (Internet ?) ou template refusé ; corriger puis `docker compose up -d` |
+| `setup` : `Permission denied` sur la base GeoIP | Mettre `HOST_UID` / `HOST_GID` dans `.env` (`id -u`, `id -g`) |
 | `port is already allocated` | Changer `NGINX_PORT` dans `.env`, ou arrêter le programme qui utilise le port |
 | Mot de passe admin refusé au démarrage | Il doit contenir majuscule, minuscule, chiffre et caractère spécial (8+ caractères) |
 | Changement d'un mot de passe de service sans effet | Relancer `docker compose run --rm security-setup` pour recharger les hash |

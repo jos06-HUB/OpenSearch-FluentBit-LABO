@@ -12,9 +12,8 @@
 #  Collecte (J3) : l'API envoie ses logs à Fluent Bit (driver fluentd, port
 #  24224 lié à 127.0.0.1) ; Fluent Bit lit les logs système (/var/log/host)
 #  et /proc de la machine (/host/proc) en lecture seule.
-#  Prochaines étapes :
-#    J3 Kenneth/Christ : GeoIP, input forward, logs système, métriques USE
-#    J4 Précieux       : service "setup" (provisioning as code)
+#  Provisioning (J4) : le service "setup" télécharge la base GeoIP, charge les
+#  templates, les tableaux de bord et les alertes, AVANT le démarrage de Fluent Bit.
 # =====================================================================
 
 name: ${COMPOSE_PROJECT_NAME:-g5-opensearch}
@@ -122,6 +121,44 @@ services:
     logging: *default-logging
 
   # ------------------------------------------------------------------
+  #  Setup — provisioning as code (J4, Précieux) : one-shot, idempotent
+  #  Base GeoIP, templates, tableaux de bord, recherches, canaux, moniteurs.
+  #  Relancer à la main : docker compose run --rm setup
+  # ------------------------------------------------------------------
+  setup:
+    build:
+      context: .
+      dockerfile: scripts/Dockerfile.setup
+    image: g5-setup:local
+    container_name: g5-setup
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"   # propriétaire de la base GeoIP écrite sur l'hôte
+    networks: [monitoring]                           # Internet : téléchargement de la base GeoIP
+    volumes:
+      - ./scripts/setup.sh:/projet/scripts/setup.sh:ro
+      - ./templates:/projet/templates:ro
+      - ./dashboards/saved_objects:/projet/dashboards/saved_objects:ro
+      - ./alerting:/projet/alerting:ro
+      - ./fluent-bit/christ/geoip:/projet/fluent-bit/christ/geoip   # seul dossier en écriture
+      - ./certs/root-ca.crt:/projet/certs/root-ca.crt:ro
+      - ./.env:/projet/.env:ro
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      security-setup:
+        condition: service_completed_successfully
+      dashboards:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
+    restart: "no"
+    logging: *default-logging
+
+  # ------------------------------------------------------------------
   #  Fluent Bit — collecte des logs et envoi vers OpenSearch (rôle 3)
   #  Image "distroless" (ni shell ni curl) : pas de healthcheck Docker,
   #  la santé se lit sur http://127.0.0.1:2020/api/v1/health
@@ -154,6 +191,8 @@ services:
       opensearch:
         condition: service_healthy
       security-setup:
+        condition: service_completed_successfully
+      setup:                     # base GeoIP + templates chargés avant le 1er envoi
         condition: service_completed_successfully
       nginx:
         condition: service_started

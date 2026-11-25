@@ -52,7 +52,8 @@ Prérequis : Docker + Docker Compose v2, ~4 Go de RAM libres, `vm.max_map_count 
 | `opensearch` | opensearchproject/opensearch:3.9.0 | Indexation et recherche (heap 1,5 Go), TLS maison |
 | `security-setup` | opensearchproject/opensearch:3.9.0 | One-shot : hachage des mots de passe + users/rôles via `securityadmin.sh` |
 | `dashboards` | opensearchproject/opensearch-dashboards:3.9.0 | Interface HTTPS, tableaux de bord |
-| `fluent-bit` | fluent/fluent-bit:5.1.5 | Collecte, parsing, enrichissement *(J2)* |
+| `setup` | build local (alpine:3.22 + curl, jq) | One-shot : base GeoIP, templates, tableaux de bord, alertes (Monitoring as Code) |
+| `fluent-bit` | fluent/fluent-bit:5.1.5 | Collecte, parsing, enrichissement GeoIP |
 | `nginx` | nginx:1.30.7-alpine | Cible : serveur web / reverse proxy, logs JSON |
 | `api` | build local | Cible : application *(J1-J2)* |
 | `db` | postgres:17.12-alpine | Cible : base de données |
@@ -98,10 +99,10 @@ Règles de travail sur le dépôt : [docs/CONTRIBUER.md](docs/CONTRIBUER.md).
 - [x] Secrets hors du dépôt (`.env.example`), mot de passe admin fort obligatoire
 - [x] Pré-vérification de la machine (`scripts/preflight.sh`)
 - [x] Application cible derrière Nginx
-- [ ] Collecte Fluent Bit → OpenSearch (Nginx, application, système, GeoIP)
+- [x] Collecte Fluent Bit → OpenSearch (Nginx, application, système, métriques, GeoIP)
 - [x] Certificats TLS maison, HTTPS Dashboards, comptes et rôles dédiés (`opensearch/README.md`)
 - [ ] Tableaux de bord « Vue Direction » et « Vue Exploitation »
-- [ ] 4 alertes (2 infrastructure, 2 sécurité) + notifications Mailpit / Discord
+- [x] 5 alertes (3 infrastructure, 2 sécurité) + notifications Mailpit / Discord
 - [ ] `scenario.sh` — Épreuve du feu
-- [ ] Provisioning automatique (Monitoring as Code)
+- [x] Provisioning automatique (Monitoring as Code) : service `setup`
 - [ ] Rapport technique et présentation

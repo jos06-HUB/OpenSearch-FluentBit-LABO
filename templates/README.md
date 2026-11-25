@@ -14,14 +14,15 @@
   - `metrics.json` : `cpu_p`, `user_p`, `system_p` et `cpuN.p_*` → `float` ; `Mem.*`, `Swap.*`,
     `read_size`, `write_size`, `eth0.rx/tx.*` → `long` ; `tag` (`metrics.cpu`, `metrics.mem`…) → `keyword`
 - [ ] **J4** — `ism-retention.json` : politique ISM (suppression des index après 7 jours)
-- [ ] **J4** — Chargés automatiquement au démarrage par `scripts/setup.sh`
+- [x] **J4** — Chargés automatiquement au démarrage par `scripts/setup.sh` (service `setup`, avant Fluent Bit)
 
 ## Terminé quand
 Un index créé par Fluent Bit a les bons types (`GET logs-nginx-*/_mapping`) et la carte GeoIP s'affiche dans Dashboards.
 Attention : un mapping ne s'applique qu'aux **nouveaux** index → supprimer les anciens après modification.
 
-## Charger les templates (en attendant `scripts/setup.sh` en J4)
-À faire **avant** le premier envoi de Fluent Bit (sinon supprimer l'index du jour et le laisser se recréer) :
+## Charger les templates à la main (secours)
+Normalement inutile : le service `setup` les charge à chaque `docker compose up -d`, avant Fluent Bit.
+Un template modifié ne s'applique qu'aux **nouveaux** index (supprimer l'index du jour pour tester) :
 ```bash
 set -a; . ./.env; set +a
 for t in logs-nginx logs-app logs-system metrics; do
