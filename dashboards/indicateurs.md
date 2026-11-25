@@ -58,7 +58,7 @@
 | 10 | Carte des visiteurs | Métier | `geohash` sur `client_geo.location` | `client_geo.location` | — | Carte | Les deux |
 | 11 | Disponibilité | SLO | `1 − (5xx / total)` | `status` | **≥ 99,5 %** | Gros chiffre | Direction |
 | 12 | Respect du SLO | SLO | `% de docs avec request_time < 0.5` | `request_time` | **≥ 99 %** | Jauge | Direction |
-| 13 | Incidents de sécurité | Métier | `count(*)` des docs matchant les motifs SEC-01 / SEC-02 | `uri`, `user_agent`, `status` | — | Compteur | Direction |
+| 13 | Requêtes malveillantes détectées | Métier | `count(*)` des docs matchant les motifs SEC-01 / SEC-02 (compte des requêtes, pas des incidents) | `uri`, `user_agent`, `status` | — | Compteur | Direction |
 | 14 | CPU / RAM / disque | USE | dernière valeur des métriques | `metrics-*` | à définir | Jauges | Exploitation |
 | 15 | Saturation réseau | USE | débit `netif` | `metrics-*` | à définir | Courbe | Exploitation |
 
@@ -83,7 +83,7 @@
    d'isoler une attaque en moins de 30 secondes pendant l'Épreuve du feu.
 3. Chaque panneau porte une **unité** et une **fenêtre de temps** explicites
    (ex. « requêtes/min — 15 dernières minutes »).
-4. Les seuils des panneaux sont **identiques** à ceux des moniteurs d'alerte
+4. Les seuils des panneaux sont **alignés** sur ceux des moniteurs d'alerte
    (`alerting/README.md`) : un dashboard ne doit jamais contredire une alerte.
 5. Les 2 dashboards sont exportés en NDJSON dans `dashboards/saved_objects/` et
    rechargés par `scripts/setup.sh` (Monitoring as Code).
