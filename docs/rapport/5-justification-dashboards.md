@@ -29,8 +29,8 @@ Trois méthodes structurent les panneaux.
    la latence suffisent à qualifier la santé d'un service web, et ce sont les trois questions
    qu'un technicien se pose dans cet ordre pendant un incident.
 2. **USE** (Utilization, Saturation, Errors) pour les hôtes. Ces indicateurs viennent des
-   métriques système, pas des journaux d'accès : ils seront disponibles avec l'index
-   `metrics-*` livré au J3.
+   métriques système, pas des journaux d'accès : ils sont lus dans l'index `metrics-*`
+   (CPU, RAM, disque, réseau).
 3. **SLO** pour la Vue Direction. Deux engagements sont retenus : 99 % des requêtes servies
    en moins de 500 ms, et une disponibilité supérieure ou égale à 99,5 %.
 
@@ -67,7 +67,7 @@ carte, grâce au filtre GeoIP) ; le panneau CPU et RAM repose sur `metrics-*`.
 | Carte des sources suspectes | D'où viennent les attaques ? | `geohash` sur `client_geo.location` (`geo_point`), filtré sur les motifs SEC-01 et SEC-02 | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
 | CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `Mem.used / Mem.total` | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
 
-Quatre choix méritent une justification explicite.
+Cinq choix méritent une justification explicite.
 
 **Le débit est une courbe, pas un chiffre.** Un nombre moyen sur une heure masque une rafale
 de trente mille requêtes en trente secondes. La forme du pic est l'information utile : un
@@ -166,19 +166,17 @@ Deux vérifications accompagnent cette capture.
 
 Le panneau et l'index pattern sont des objets sauvegardés exportés dans
 `dashboards/saved_objects/vue-exploitation.ndjson`, avec leurs références croisées. Ils
-peuvent donc être versionnés et rechargés, ce qui prépare le critère de reproductibilité du
-J4.
+peuvent donc être versionnés et rechargés, ce qui répond au critère de reproductibilité : le
+service `setup` les recharge à chaque `docker compose up -d`.
 
 ## 5.6 Limites assumées à ce stade
 
 1. **Le panneau USE est partiel.** Il montre le CPU et la RAM de l'hôte. Le disque et le réseau
    arrivent bien dans `metrics-*` (balises `metrics.disk` et `metrics.netif`) mais ne sont pas
    encore affichés, faute d'un seuil défini pour les lire.
-2. **Les cartes n'ont pas de fond.** Les points sont placés d'après leurs coordonnées GeoIP, mais
-   sans contour de pays : le serveur de cartes d'OpenSearch n'est pas joignable depuis tous les
-   réseaux, et un serveur externe de secours ralentissait l'affichage de plusieurs secondes. Le
-   top 10 des pays de la Vue Exploitation donne la lecture par pays. Piste : définir
-   `map.tilemap.url` dans la configuration de Dashboards.
+2. **Le fond de carte dépend d'un service externe.** Il vient du service de cartes d'OpenSearch
+   (Internet requis). Sans accès, les points restent placés d'après la GeoIP, mais sans fond ; le
+   top 10 des pays de la Vue Exploitation donne alors la lecture par pays.
 3. **Les alertes n'ont pas de panneau dédié.** Les seuils sont rappelés dans les titres et dans
    la ligne de seuil de la latence, mais l'état des moniteurs se consulte dans le plugin Alerting.
 
