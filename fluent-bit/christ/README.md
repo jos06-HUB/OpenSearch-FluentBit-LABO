@@ -5,20 +5,26 @@ Ces fichiers sont des **snippets à intégrer dans `fluent-bit/fluent-bit.yaml`*
 partie qui m'est attribuée dans `fluent-bit/README.md` : GeoIP, logs système/conteneurs et
 métriques USE. Ils ne modifient pas le service `fluent-bit` de `docker-compose.yml`.
 
-## 1. GeoIP (J3)
+## 1. GeoIP (J3) — intégré dans `fluent-bit.yaml`
 
-1. Télécharger la base libre : `./fluent-bit/christ/geoip/download-geoip.sh`
-   → `fluent-bit/christ/geoip/dbip-country-lite.mmdb` (fichier **non versionné**, voir `.gitignore`).
-2. Intégrer `christ/config/geoip.yaml` dans la section `filters` de `fluent-bit.yaml`.
-3. Monter la base dans le conteneur (snippet `docker-compose.yml`, à intégrer par Précieux) :
+1. Télécharger la base libre **DB-IP City Lite** : `./fluent-bit/christ/geoip/download-geoip.sh`
+   → `fluent-bit/christ/geoip/dbip-city-lite.mmdb` (fichier **non versionné**, voir `.gitignore`).
+   À faire **avant** `docker compose up -d` : le filtre `geoip2` ouvre la base au démarrage ;
+   si elle manque, **Fluent Bit redémarre en boucle**. Le script essaie le mois courant puis
+   les deux mois précédents si l'édition n'est pas encore publiée (`MONTHS_BACK`).
+   City Lite (et non Country Lite) fournit la ville et les coordonnées nécessaires à la carte.
+2. `christ/config/geoip.yaml` est intégré dans la section `filters` de `fluent-bit.yaml`
+   (filtres `geoip2` puis deux `nest` pour obtenir des objets imbriqués).
+3. Le dossier est monté en lecture seule dans `docker-compose.yml` (service `fluent-bit`) :
    ```yaml
-   volumes:
-     - ./fluent-bit/christ/geoip/dbip-country-lite.mmdb:/fluent-bit/geoip/dbip-country-lite.mmdb:ro
+   - ./fluent-bit/christ/geoip:/fluent-bit/geoip:ro
    ```
-4. Appliquer `christ/config/geoip-mapping.json` comme template sur `logs-nginx-*` :
-   `client_geo.location` doit être un **`geo_point`**, sinon la carte ne s'affiche pas.
-5. Le filtre lit `x_forwarded_for` (les IP publiques simulées par `scenario.sh`). Si Kenneth
-   active `real_ip_header X-Forwarded-For` dans Nginx, basculer `record` sur `client_ip`.
+4. Le mapping est déjà dans `templates/logs-nginx.json` (PR de Kenneth) : `client_geo.location`
+   est un **`geo_point`**, sinon la carte ne s'affiche pas. `christ/config/geoip-mapping.json`
+   conserve un mapping équivalent de référence.
+5. La lookup porte sur **`client_ip`** : Nginx applique déjà `real_ip_header X-Forwarded-For`,
+   donc `client_ip` contient les IP publiques simulées par `scenario.sh`. Résultat :
+   `client_geo.country_name`, `client_geo.city_name` et `client_geo.location`.
 
 ## 2. Logs applicatifs et base (J3)
 

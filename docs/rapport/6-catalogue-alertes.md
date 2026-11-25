@@ -13,10 +13,12 @@ portent sur l'index `logs-nginx-*`, dont le champ de temps est `@timestamp`.
 | INFRA-02 | Infrastructure | `count(status 5xx) / count(*)` | > 5 % | `now-5m` | 5 min | 2 — Haute | throttling 10 min |
 | SEC-01 | Sécurité | `uri` contient `UNION`, `SELECT`, `1=1`, `SLEEP`, `information_schema` **ou** UA `sqlmap` | ≥ 5 occurrences | `now-1m` | 1 min | 1 — Critique | throttling 10 min |
 | SEC-02 | Sécurité | `uri:"/login" AND status:401`, **agrégé par `client_ip`** | > 20 / IP | `now-1m` | 1 min | 2 — Haute | throttling 10 min + bucket par IP |
+| INFRA-03 (bonus) | Infrastructure | p95 de `request_time` | > 1 s | `now-5m` | 5 min | 3 — Moyenne | throttling 10 min |
 
-Une alerte bonus **INFRA-03** (p95 `request_time` > 1 s sur 5 min, sévérité 3) est documentée
-dans `dashboards/indicateurs.md` mais n'est pas activée dans le lot initial : elle nécessite
-un volume de latence suffisant pour ne pas générer de faux positifs.
+L'alerte bonus **INFRA-03** est activée : `alerting/monitors/INFRA-03-latence.json` calcule le
+95e percentile de `request_time` sur 5 minutes et notifie Mailpit et Discord quand il dépasse
+1 s (sévérité 3). Elle est chargée par `alerting/scripts/setup-alerts.sh` et alignée sur le
+panneau « Courbe de latence » de la Vue Exploitation (`dashboards/indicateurs.md`, indicateur 5).
 
 ## 6.2 Justification des seuils et de la réduction du bruit
 

@@ -140,6 +140,7 @@ services:
     volumes:
       - ./fluent-bit/fluent-bit.yaml:/fluent-bit/etc/fluent-bit.yaml:ro
       - ./certs/root-ca.crt:/fluent-bit/etc/certs/root-ca.crt:ro
+      - ./fluent-bit/christ/geoip:/fluent-bit/geoip:ro # base DB-IP City Lite (non versionnée)
       - nginx_logs:/var/log/nginx:ro              # logs Nginx en lecture seule
       - fluentbit_storage:/var/fluent-bit/storage # tampon disque + position de lecture
       - /var/log:/var/log/host:ro                 # logs système de la machine (logs-system-*)

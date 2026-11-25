@@ -1,0 +1,98 @@
+{
+  "name": "INFRA-03 Latence p95",
+  "type": "monitor",
+  "enabled": true,
+  "schedule": {
+    "period": {
+      "interval": 5,
+      "unit": "MINUTES"
+    }
+  },
+  "inputs": [
+    {
+      "search": {
+        "indices": [
+          "logs-nginx-*"
+        ],
+        "query": {
+          "size": 0,
+          "query": {
+            "bool": {
+              "filter": [
+                {
+                  "range": {
+                    "@timestamp": {
+                      "gte": "now-5m"
+                    }
+                  }
+                },
+                {
+                  "range": {
+                    "request_time": {
+                      "gte": 0
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "aggregations": {
+            "total": {
+              "value_count": {
+                "field": "request_time"
+              }
+            },
+            "p95": {
+              "percentiles": {
+                "field": "request_time",
+                "percents": [95],
+                "keyed": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "name": "p95 request_time superieur a 1 s sur 5 minutes",
+      "severity": "3",
+      "condition": {
+        "script": {
+          "source": "ctx.results[0].aggregations.total.value > 0 && ctx.results[0].aggregations.p95.values.length > 0 && ctx.results[0].aggregations.p95.values[0].value > 1",
+          "lang": "painless"
+        }
+      },
+      "actions": [
+        {
+          "name": "Mail a Mailpit",
+          "destination_id": "channel-mailpit",
+          "subject_template": { "source": "[G5] {{ctx.monitor.name}}", "lang": "mustache" },
+          "message_template": {
+            "source": "ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value}} s sur 5 min (seuil 1 s), sur {{ctx.results.0.aggregations.total.value}} requetes. Severity 3.",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        },
+        {
+          "name": "Message Discord",
+          "destination_id": "channel-discord",
+          "message_template": {
+            "source": "{\"content\":\"ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value}} s sur 5 min (seuil 1 s). Ouvrir le panneau 'Courbe de latence' de la Vue Exploitation.\"}",
+            "lang": "mustache"
+          },
+          "throttle_enabled": true,
+          "throttle": {
+            "value": 10,
+            "unit": "MINUTES"
+          }
+        }
+      ]
+    }
+  ]
+}

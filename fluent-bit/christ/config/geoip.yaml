@@ -1,6 +1,27 @@
+# Snippet a integrer dans la section filters de fluent-bit/fluent-bit.yaml.
+# Base DB-IP City Lite (non versionnee) : voir ../geoip/download-geoip.sh.
 filters:
   - name: geoip2
-    match: nginx.*
-    database: /fluent-bit/geoip/dbip-country-lite.mmdb
-    record: x_forwarded_for
-    output_source: client_geo
+    match: nginx.access
+    database: /fluent-bit/geoip/dbip-city-lite.mmdb
+    lookup_key: client_ip        # Nginx applique deja real_ip_header X-Forwarded-For
+    record:
+      - client_geo.country_name client_ip %{country.names.en}
+      - client_geo.country_iso_code client_ip %{country.iso_code}
+      - client_geo.city_name client_ip %{city.names.en}
+      - client_geo.location.lat client_ip %{location.latitude}
+      - client_geo.location.lon client_ip %{location.longitude}
+  # Les cles pointillees sont des cles plates : on les regroupe en objets
+  # pour que OpenSearch voie client_geo.location comme un geo_point.
+  - name: nest
+    match: nginx.access
+    operation: nest
+    wildcard: client_geo.location.*
+    nest_under: client_geo.location
+    remove_prefix: client_geo.location.
+  - name: nest
+    match: nginx.access
+    operation: nest
+    wildcard: client_geo.*
+    nest_under: client_geo
+    remove_prefix: client_geo.
