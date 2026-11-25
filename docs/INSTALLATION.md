@@ -31,6 +31,7 @@ Dans le dossier du projet :
 ```bash
 cp .env.example .env        # remplacer TOUTES les valeurs A_REMPLACER, dont les 4 comptes de service
 ./scripts/gen-certs.sh      # CA + certificats nœud/admin/dashboards dans certs/ (non versionné)
+./fluent-bit/christ/geoip/download-geoip.sh  # base DB-IP City Lite (non versionnée)
 ./scripts/preflight.sh      # tout doit être [OK]
 docker compose up -d
 docker compose ps           # tout est "healthy", sauf security-setup qui doit être "exited (0)"
