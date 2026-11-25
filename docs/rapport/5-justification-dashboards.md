@@ -174,9 +174,11 @@ J4.
 1. **Le panneau USE est partiel.** Il montre le CPU et la RAM de l'hôte. Le disque et le réseau
    arrivent bien dans `metrics-*` (balises `metrics.disk` et `metrics.netif`) mais ne sont pas
    encore affichés, faute d'un seuil défini pour les lire.
-2. **La carte des visiteurs (Vue Direction) reste à ajouter.** La carte des sources suspectes de
-   la Vue Exploitation est en place. Le fond de carte vient d'un serveur WMS public : sans accès
-   à Internet, les points s'affichent mais pas le fond.
+2. **Les cartes n'ont pas de fond.** Les points sont placés d'après leurs coordonnées GeoIP, mais
+   sans contour de pays : le serveur de cartes d'OpenSearch n'est pas joignable depuis tous les
+   réseaux, et un serveur externe de secours ralentissait l'affichage de plusieurs secondes. Le
+   top 10 des pays de la Vue Exploitation donne la lecture par pays. Piste : définir
+   `map.tilemap.url` dans la configuration de Dashboards.
 3. **Les alertes n'ont pas de panneau dédié.** Les seuils sont rappelés dans les titres et dans
    la ligne de seuil de la latence, mais l'état des moniteurs se consulte dans le plugin Alerting.
 
