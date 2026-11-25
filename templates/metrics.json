@@ -1,0 +1,58 @@
+{
+  "index_patterns": ["metrics-*"],
+  "priority": 100,
+  "_meta": {
+    "description": "Métriques USE de la machine (cpu, mem, disk, netif de Fluent Bit), Groupe 5"
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic_templates": [
+        { "pourcentages_cpu_par_coeur": {
+            "path_match": "cpu*.p_*",
+            "mapping": { "type": "float" } } },
+        { "compteurs": {
+            "match_mapping_type": "long",
+            "mapping": { "type": "long" } } }
+      ],
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "tag":        { "type": "keyword" },
+        "cpu_p":      { "type": "float" },
+        "user_p":     { "type": "float" },
+        "system_p":   { "type": "float" },
+        "Mem": {
+          "properties": {
+            "total": { "type": "long" },
+            "used":  { "type": "long" },
+            "free":  { "type": "long" }
+          }
+        },
+        "Swap": {
+          "properties": {
+            "total": { "type": "long" },
+            "used":  { "type": "long" },
+            "free":  { "type": "long" }
+          }
+        },
+        "read_size":  { "type": "long" },
+        "write_size": { "type": "long" },
+        "eth0": {
+          "properties": {
+            "rx": { "properties": {
+              "bytes":   { "type": "long" },
+              "packets": { "type": "long" },
+              "errors":  { "type": "long" } } },
+            "tx": { "properties": {
+              "bytes":   { "type": "long" },
+              "packets": { "type": "long" },
+              "errors":  { "type": "long" } } }
+          }
+        }
+      }
+    }
+  }
+}

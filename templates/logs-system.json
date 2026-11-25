@@ -1,0 +1,35 @@
+{
+  "index_patterns": ["logs-system-*"],
+  "priority": 100,
+  "_meta": {
+    "description": "Logs système de la machine hôte (auth.log, syslog ou journal systemd), Groupe 5"
+  },
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic_templates": [
+        { "textes_en_keyword": {
+            "match_mapping_type": "string",
+            "mapping": { "type": "keyword", "ignore_above": 1024 } } }
+      ],
+      "properties": {
+        "@timestamp":   { "type": "date" },
+        "host":         { "type": "keyword" },
+        "ident":        { "type": "keyword" },
+        "pid":          { "type": "keyword" },
+        "priority":     { "type": "keyword" },
+        "systemd_unit": { "type": "keyword" },
+        "message": {
+          "type": "text",
+          "fields": { "keyword": { "type": "keyword", "ignore_above": 1024 } }
+        },
+        "source":       { "type": "keyword" },
+        "service":      { "type": "keyword" },
+        "tag":          { "type": "keyword" }
+      }
+    }
+  }
+}
