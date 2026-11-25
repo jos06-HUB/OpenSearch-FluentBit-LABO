@@ -53,7 +53,7 @@
 | 5 | Latence | RED — Duration | percentiles 50/95/99 de `request_time` | `request_time` | **p95 > 1 s** (INFRA-03) | Courbe de latence | Exploitation |
 | 6 | Requêtes suspectes (SQLi) | Sécurité | `uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*) OR user_agent:*sqlmap*` (Nginx) ; `query:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` (API, texte décodé) | `uri`, `query`, `user_agent` | **≥ 5 / min** (SEC-01) | Table + compteur | Exploitation |
 | 7 | Top 10 IP sources | RED — Rate | `terms` sur `client_ip` | `client_ip` | — | Barres horizontales | Exploitation |
-| 8 | Top 10 URL en erreur | RED — Errors | `terms` sur `uri` filtré `status >= 500` | `uri`, `status` | — | Barres horizontales | Exploitation |
+| 8 | Top 10 URL en erreur | RED — Errors | `terms` sur `uri.keyword` filtré `status >= 400` (4xx et 5xx) | `uri`, `status` | — | Barres horizontales | Exploitation |
 | 9 | Top User-Agents | RED — Rate | `terms` sur `user_agent` | `user_agent` | — | Table | Exploitation |
 | 10 | Carte des visiteurs | Métier | `geohash` sur `client_geo.location` | `client_geo.location` | — | Carte | Les deux |
 | 11 | Disponibilité | SLO | `1 − (5xx / total)` | `status` | **≥ 99,5 %** | Gros chiffre | Direction |
