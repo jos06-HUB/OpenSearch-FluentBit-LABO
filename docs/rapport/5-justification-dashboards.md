@@ -121,7 +121,7 @@ Les seuils de disponibilité et de SLO reprennent les objectifs du projet (99,5 
 passage au rouge à 95 % de disponibilité n'est pas arbitraire : il correspond au seuil de 5 %
 d'erreurs serveur de l'alerte INFRA-02, de sorte que le tableau de bord ne contredit jamais une
 alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre
-plusieurs dizaines de requêtes malveillantes (89 sur la capture) pour deux attaques, chacune signalée par une seule
+plusieurs dizaines de requêtes malveillantes (89 sur la capture ci-dessous, scénario partiel) pour deux attaques, chacune signalée par une seule
 alerte (SEC-01 et SEC-02). Toute requête malveillante le fait passer à l'orange, et dix ou
 plus au rouge.
 
@@ -133,12 +133,16 @@ rouge pour une seule minute dégradée.
 
 ![Vue Direction](../captures/klervie-vue-direction.png)
 
-La capture a été prise pendant l'Épreuve du feu (`scenario.sh`) : la disponibilité reste à
-100 % (aucune erreur 5xx), le respect du SLO tombe à 16,8 % et passe au rouge, car la phase
-« site lent » fait dépasser 500 ms à la plupart des requêtes, 89 requêtes malveillantes sont
-comptées (rouge) sur 1 230 requêtes reçues, et la courbe montre le pic d'activité. L'affichage
-rouge est le comportement attendu : il traduit l'attaque, et non un défaut. Hors scénario, aucune
-requête malveillante n'apparaît.
+La capture a été prise pendant une exécution **partielle** de `scenario.sh`, et non pendant une
+Épreuve du feu complète : la phase de déni de service n'a envoyé que quelques dizaines de
+requêtes au lieu de plus de 30 000 (anomalie du script lancé dans un terminal, signalée à
+l'équipe), et la phase d'erreurs 5xx n'existe pas encore. Les valeurs ne sont donc pas celles
+d'une Épreuve du feu : elles montrent que chaque panneau réagit. La disponibilité reste à
+100 % (aucune erreur 5xx), le respect du SLO tombe à 16,8 % et passe au rouge parce que la
+phase « site lent » représente presque tout le trafic de la période, 89 requêtes malveillantes
+sont comptées (rouge) sur 1 230 requêtes reçues, et la courbe montre le pic d'activité. Hors
+scénario, aucune requête malveillante n'apparaît. Cette capture sera refaite avec une Épreuve
+du feu complète.
 
 La carte « Origine des visiteurs » répond à une question de direction : d'où vient notre
 trafic, et un pays inattendu apparaît-il ? Elle s'appuie sur le champ `client_geo.location`
