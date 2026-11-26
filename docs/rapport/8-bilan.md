@@ -76,5 +76,15 @@
 
 ## 8.5 Retour d'expérience de l'équipe
 
-*(Cinq lignes par membre : ce qui a marché, une difficulté, une recommandation. À compléter
-au J5 à partir des contributions envoyées au chef d'équipe.)*
+Synthèse, rôle par rôle, de ce qui a marché, de la principale difficulté rencontrée et de la
+recommandation que chacun retient pour un vrai SOC.
+
+| Rôle | Ce qui a marché | Difficulté rencontrée | Recommandation |
+|---|---|---|---|
+| Déploiement (Précieux) | Trois commandes, aucun clic : `setup` recharge tout depuis Git | Garder Git comme seule vérité à sept, avec des Pull Requests relues | Tester sur une machine vierge dès le début, pas à la fin |
+| Sécurité (Marlyse) | CA maison, cinq comptes au moindre privilège, 0 identifiant par défaut | Formats exigés par `securityadmin.sh` (DN Java, permissions de tenant) | Un coffre-fort et une rotation pour les secrets |
+| Collecte (Kenneth, Christ) | Champs typés par templates, 99,99 % des requêtes géolocalisées | IP privées de Docker pour la GeoIP ; doublons pendant le DoS | Comparer chaque jour le volume émis et le volume indexé |
+| Tableaux de bord (Jerry, Klervie) | Seuils alignés sur les alertes, exports NDJSON rechargés | Index pattern sans liste de champs, RAM fausse (cache compté) | Vérifier chaque chiffre affiché contre sa source |
+| Alertes (Christ) | 5 alertes sur 5, une seule notification chacune | Pas de `for:`, Mustache sans calcul, `1=1` découpé en deux mots | Relier SEC-01 et SEC-02 à un blocage automatique |
+| Scénario (Gille-Christ) | Cinq phases réversibles, même après Ctrl+C | `LINES` remplacée par bash, saturation au lieu d'un ralentissement | Répéter dans les conditions exactes de la démonstration |
+| Infrastructure cible (Kenneth) | Requêtes SQL paramétrées : l'injection est vue mais sans effet | Développer sous Windows pour une stack Linux (WSL2) | Une même image de poste pour toute l'équipe |
