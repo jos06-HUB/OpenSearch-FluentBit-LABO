@@ -134,11 +134,15 @@ Selon le mapping retenu par Kenneth et Christ (J2), le champ d'IP peut s'appeler
 
 ## 8. Vidéo de secours (J6)
 
-Si la démo en direct échoue (stack ou réseau), rejouer la séquence ci-dessus en vidéo :
+Si la démo en direct échoue (stack ou réseau), montrer la vidéo de l'Épreuve du feu complète,
+enregistrée le 26/11 (11 min 34, les 5 alertes reçues). Pour en refaire une :
 ```bash
-./attacker/record-demo.sh /home/ganse/Vidéos/epreuve-du-feu.mp4
+./attacker/record-demo.sh                        # X11 : enregistre ; Wayland : explique la marche à suivre
+./attacker/record-demo.sh --verifier <fichier>   # vérifie que la vidéo n'est pas noire
 ```
-Le script enregistre l'écran avec `ffmpeg` (`x11grab`) pendant que `scenario.sh` tourne.
+Sous **Wayland** (GNOME récent), `ffmpeg x11grab` n'enregistre que du **noir** : utiliser l'enregistreur
+du bureau (touche « Impr écran », icône caméra, « Écran »), puis lancer `./scenario.sh --no-pause`.
+Attendre 10 minutes après un scénario précédent, sinon le throttling bloque les notifications.
 Prévoir aussi une capture d'écran statique de chaque preuve (§6) en secours ultime.
 
 ## 9. Dépannage

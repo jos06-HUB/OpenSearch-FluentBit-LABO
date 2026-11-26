@@ -25,7 +25,7 @@
   `attack`, réseau `dmz`).
 - `EPREUVE_DU_FEU.md` : guide de démonstration minute par minute, requêtes de recherche,
   liste des captures, analyse post-incident et dépannage.
-- `record-demo.sh` : enregistrement de secours de la démo (nécessite `ffmpeg`).
+- `record-demo.sh` : vidéo de secours de la démo (ffmpeg sous X11 ; sous Wayland, explique l'enregistreur du bureau) et `--verifier` pour détecter une vidéo noire.
 - `../docs/rapport/7-epreuve-du-feu.md` : section 7 du rapport (Épreuve du feu du 25/11).
 
 ## À livrer
@@ -40,7 +40,7 @@
 - [x] **J4** — Phase 3 : **brute-force** sur `/login` (401 en rafale)
 - [x] **J4** — En-têtes `X-Forwarded-For` avec des **IP publiques de pays variés** (pour la carte GeoIP)
 - [x] **J4** — Affichage clair (couleurs, étapes numérotées, pauses), options `--lines N`, à la fin : liens Dashboards/Mailpit et requête à taper
-- [ ] **J6** — Enregistrer la **vidéo de secours** de la démo complète (`record-demo.sh` prêt)
+- [x] **J6** — **Vidéo de secours** de la démo complète enregistrée le 26/11 (11 min 34, 5 alertes sur 5 ; hors dépôt, trop lourde)
 - [ ] Animer l'Épreuve du feu le jour J (minutes 10 → 18)
 - [x] Rapport : **Dossier de l'Épreuve du feu** (§7 : chronologie et preuves de l'Épreuve du 25/11)
 
