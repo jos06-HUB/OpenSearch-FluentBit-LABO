@@ -91,6 +91,12 @@ mesuré (`request_time`) et le percentile.
 constatation à la décision immédiate : bloquer une adresse, ou constater qu'un partenaire
 légitime génère un volume inhabituel.
 
+**Lisibilité.** Les codes HTTP sont colorés par classe, pour qu'une erreur se voie sans lire la
+légende : 2xx en vert, 3xx en bleu, 4xx en orange, 5xx en rouge. Chaque axe porte son unité
+(requêtes, erreurs, secondes, pourcentage), l'axe du temps indique la granularité (« une valeur
+par minute »), et la légende de la latence nomme le champ mesuré (`request_time`) et le
+percentile (50, 95, 99).
+
 ![Vue Exploitation](../captures/jerry-vue-exploitation.png)
 
 La capture montre la Vue Exploitation complète : le débit par minute et la latence (avec son
