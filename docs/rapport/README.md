@@ -9,7 +9,7 @@ Chacun rédige sa partie **au fil de l'eau** (pas le dernier jour) et dépose se
 | 2 | Schéma d'architecture technique, flux réseau, infrastructure cible | Précieux + Kenneth | 2 | [ ] |
 | 3 | Guide de durcissement et mesures de sécurité | Marlyse | 3 | [x] rédigé et validé ([3-guide-durcissement.md](3-guide-durcissement.md)), 6 captures générées |
 | 4 | Analyse des logs collectés (pipeline, parsing, GeoIP) | Kenneth | 2-3 | [ ] |
-| 5 | Justification des dashboards (USE/RED/SLO) | Jerry + Klervie | 3 | [ ] |
+| 5 | Justification des dashboards (USE/RED/SLO) | Jerry + Klervie | 3 | [ ] §5.3 Vue Exploitation rédigé avec captures de l'Épreuve du feu ; §5.4 Vue Direction : capture à refaire |
 | 6 | Catalogue des alertes et protocole d'incident | Christ | 2-3 | [ ] |
 | 7 | Dossier de l'Épreuve du feu (déroulé, preuves, post-mortem) | Gille-Christ | 3 | [ ] |
 | 8 | Bilan critique et recommandations | Tous | 1-2 | [ ] |
