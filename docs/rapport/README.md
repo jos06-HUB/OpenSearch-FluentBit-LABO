@@ -25,5 +25,4 @@ Chacun rédige sa partie **au fil de l'eau** (pas le dernier jour) et dépose se
 | 18:00-20:00 | Conclusion, retour d'expérience | Précieux |
 | 20:00-25:00 | Questions individuelles | Tous |
 
-Chacun prépare 2-3 slides sur sa partie dans `docs/slides/`.
 **Chacun doit savoir lancer le projet et expliquer l'ensemble** : les questions sont individuelles.

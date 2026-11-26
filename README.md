@@ -109,4 +109,4 @@ Règles de travail sur le dépôt : [docs/CONTRIBUER.md](docs/CONTRIBUER.md).
 - [x] 5 alertes (3 infrastructure, 2 sécurité) + notifications Mailpit / Discord
 - [x] `scenario.sh` — Épreuve du feu (5 phases, 5 alertes sur 5)
 - [x] Provisioning automatique (Monitoring as Code) : service `setup`
-- [x] Rapport technique (`docs/rapport/rapport-groupe5.pdf`, 20 pages) et slides (`docs/slides/`)
+- [x] Rapport technique (`docs/rapport/rapport-groupe5.pdf`, 20 pages) et support de présentation
