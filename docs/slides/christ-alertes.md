@@ -74,13 +74,13 @@ de log qui le prouve. Et chaque Épreuve du feu nous a appris quelque chose sur 
 
 ## Fil de la démonstration (pendant le scénario)
 
-1. Avant le lancement : ouvrir **Mailpit** (`http://localhost:8025`) et le salon **Discord** côte à côte,
+1. Avant 06:30 : ouvrir **Mailpit** (`http://localhost:8025`) et le salon **Discord** côte à côte,
    et la page **Alerting** d'OpenSearch Dashboards (5 moniteurs actifs).
-2. **Phase 1 (DoS)** : moins d'une minute après, INFRA-01 arrive par mail et sur Discord. Lire la valeur.
-3. **Phases 2 et 3** : SEC-01 puis SEC-02. Montrer l'IP 185.220.101.5 dans le message, puis l'ouvrir
-   dans la recherche `09 - IP attaquante`.
-4. **Phases 4 et 5** : INFRA-03 peut arriver jusqu'à 5 minutes après le début du site lent (fréquence de
-   5 minutes) : le dire avant, pour ne pas laisser un silence. INFRA-02 suit la panne.
+2. Le scénario tourne depuis **06:30** : INFRA-01, SEC-01 et SEC-02 sont déjà arrivées pendant les parties de
+   Jerry et de Klervie. Les montrer dans Mailpit et sur Discord, lire les valeurs, puis ouvrir l'IP
+   185.220.101.5 dans la recherche `09 - IP attaquante`.
+4. **Phases 4 et 5, en direct** : INFRA-03 peut arriver jusqu'à 5 minutes après le début du site lent
+   (fréquence de 5 minutes) : le dire avant, pour ne pas laisser un silence. INFRA-02 suit la panne.
 5. Conclure dans Alerting : 5 alertes, chacune une seule fois.
 
 **Avant de passer :** vérifier que les moniteurs sont actifs (`docker compose run --rm setup` les recharge)

@@ -19,9 +19,9 @@ normalise et les range dans **quatre familles d'index**, un index par jour.
 | Source | Entrée | Ce qu'on en tire | Volume du 25/11 |
 |---|---|---|---|
 | Journal d'accès Nginx | `tail` sur `access.json` (volume en lecture seule) | Chaque requête HTTP : IP, URI, statut, durée, User-Agent | 62 924 documents |
-| Logs de l'API | `forward` : le démon Docker envoie la sortie standard du conteneur | Requête SQL décodée, échecs de connexion, durée SQL | 47 530 documents |
-| Logs système de l'hôte | `tail` sur `/var/log/syslog` et `auth.log` (ou journal systemd) | Noyau, systemd, cron, connexions SSH | 3 142 documents |
-| Métriques de l'hôte | `cpu`, `mem`, `disk`, `netif` toutes les 10 s | Méthode USE : utilisation CPU, RAM, disque, réseau | 9 513 mesures |
+| Logs de l'API | `forward` : le démon Docker envoie la sortie standard du conteneur | Requête SQL décodée, échecs de connexion, durée SQL | 47 536 documents |
+| Logs système de l'hôte | `tail` sur `/var/log/syslog` et `auth.log` (ou journal systemd) | Noyau, systemd, cron, connexions SSH | 4 580 documents |
+| Métriques de l'hôte | `cpu`, `mem`, `disk`, `netif` toutes les 10 s | Méthode USE : utilisation CPU, RAM, disque, réseau | 11 719 mesures |
 
 **Fiabilité.** Chaque entrée garde sa position de lecture dans une petite base (`db:`) et
 tamponne sur disque (`storage.type: filesystem`) : un redémarrage de Fluent Bit ou une
