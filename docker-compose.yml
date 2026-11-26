@@ -213,7 +213,7 @@ services:
       - ./targets/nginx/html:/usr/share/nginx/html:ro
       - nginx_logs:/var/log/nginx
     ports:
-      - "${NGINX_PORT:-8080}:80"   # port changeable dans .env si 8080 est déjà pris
+      - "127.0.0.1:${NGINX_PORT:-8080}:80"   # machine hôte uniquement ; port changeable dans .env
     networks: [dmz, backend]
     security_opt:
       - no-new-privileges:true

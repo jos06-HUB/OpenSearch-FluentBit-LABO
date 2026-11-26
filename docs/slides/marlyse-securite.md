@@ -56,7 +56,7 @@ effacer les preuves. Et l'analyste du SOC ne peut pas altérer ce qu'il analyse.
 
 - `cap_drop: [ALL]` et `no-new-privileges` : aucun conteneur n'a les 40 capacités Docker par défaut.
 - Réseau `backend` **interne** : l'API et PostgreSQL n'ont pas d'accès à Internet.
-- Dashboards, OpenSearch et Mailpit écoutent sur **127.0.0.1** uniquement.
+- **Tous les ports publiés** (site, Dashboards, OpenSearch, Mailpit) écoutent sur **127.0.0.1** uniquement.
 - Versions d'images épinglées (jamais `latest`).
 
 **À dire (30 secondes) :** « Même si l'API était compromise, elle ne pourrait ni télécharger un outil, ni
