@@ -52,14 +52,10 @@ Mesure réelle en fonctionnement : **2,8 Gio** pour l'ensemble, dont 2,44 Gio po
 | `backend` | nginx, api, db | `internal: true` : aucune sortie vers Internet | Une API compromise ne peut ni exfiltrer ni télécharger d'outil |
 | `monitoring` | opensearch, dashboards, fluent-bit, mailpit, setup, security-setup | Isolé des cibles | Un attaquant sur la cible n'atteint pas la supervision |
 
-Nginx est le **seul pont** entre l'extérieur et le backend. La supervision ne partage **aucun
-réseau** avec les cibles : Fluent Bit lit le journal Nginx dans un volume monté en lecture
-seule, et les logs de l'API lui sont remis par le démon Docker, pas par le réseau des cibles.
-
-**Ports publiés sur l'hôte.** Seul Nginx écoute sur toutes les interfaces (`0.0.0.0:8080`,
-réglable par `NGINX_PORT`). Dashboards (5601), l'API OpenSearch (9200), Mailpit (8025), la santé
-de Fluent Bit (2020) et l'entrée des logs de l'API (24224) sont liés à **127.0.0.1** :
-invisibles depuis le réseau local.
+Nginx est le **seul pont** entre l'extérieur et le backend, et la supervision ne partage **aucun
+réseau** avec les cibles : Fluent Bit lit le journal Nginx dans un volume en lecture seule, et les
+logs de l'API lui sont remis par le démon Docker. Seul Nginx écoute sur toutes les interfaces
+(`8080`) ; Dashboards, OpenSearch, Mailpit et les ports de Fluent Bit sont liés à **127.0.0.1**.
 
 ## 2.3 Matrice des flux
 
@@ -82,36 +78,23 @@ et vérifiés par notre propre autorité de certification (§3).
 
 ## 2.4 Infrastructure cible
 
-**Nginx** sert le site statique et relaie `/products` et `/login` vers l'API (délai de
-connexion 5 s, de lecture 15 s). Son journal d'accès est écrit **directement en JSON** (date,
-`client_ip`, méthode, URI, statut, octets, `request_time`, `upstream_response_time`,
-User-Agent) : chaque champ arrive déjà typé dans OpenSearch, sans expression régulière fragile.
-`real_ip` remplace l'adresse du proxy par celle de `X-Forwarded-For`, mais **uniquement** si la
-requête vient des réseaux privés de Docker. La sonde `/health` est exclue des statistiques.
-
-**L'API** (Flask 3.1, gunicorn à 2 workers, utilisateur non-root) expose trois routes :
-`/health` (état de la base), `/products?search=` (recherche dans le catalogue) et `/login`.
-Toutes les requêtes SQL sont **paramétrées** : l'injection SQL de l'Épreuve du feu est
-journalisée, mais reste sans effet sur la base. Les mots de passe sont stockés hachés en
-bcrypt (`pgcrypto`). L'API écrit un log JSON par requête sur sa sortie standard (route, requête
-décodée, statut, durée, événement `login_failed`) ; Docker le transmet à Fluent Bit.
-
-**PostgreSQL 17** contient deux tables (`users`, `products`), créées au premier démarrage par
-`init.sql` ; le compte de démonstration `alice` est créé par l'API avec le mot de passe de `.env`.
+**Nginx** sert le site statique et relaie `/products` et `/login` vers l'API (délais de connexion
+5 s et de lecture 15 s). Son journal d'accès est écrit **directement en JSON** : chaque champ
+(`client_ip`, URI, statut, `request_time`, User-Agent…) arrive typé, sans expression régulière
+fragile. `real_ip` reprend l'adresse de `X-Forwarded-For`, **uniquement** pour les requêtes venues
+des réseaux privés de Docker. **L'API** (Flask 3.1, gunicorn, utilisateur non-root) expose
+`/health`, `/products?search=` et `/login` ; ses requêtes SQL sont **paramétrées** (l'injection de
+l'Épreuve du feu est journalisée mais sans effet) et les mots de passe hachés en bcrypt. Elle écrit
+un log JSON par requête, que Docker transmet à Fluent Bit. **PostgreSQL 17** contient les tables
+`users` et `products`, créées par `init.sql`.
 
 ## 2.5 Démarrage ordonné et provisioning
 
-Les dépendances (`depends_on` avec conditions) imposent un ordre sans intervention humaine :
-
-1. `db` → `api` (*healthy*) → `nginx` (*healthy*) ; en parallèle `opensearch` (*healthy*) ;
-2. `security-setup` charge les comptes et les rôles, puis s'arrête ;
-3. `dashboards` démarre (*healthy*) ;
-4. `setup` télécharge la base GeoIP si elle manque, charge les 4 templates d'index, importe les
-   tableaux de bord et les recherches, crée les canaux et les 5 moniteurs, puis s'arrête ;
-5. `fluent-bit` ne démarre **que si `setup` a réussi** : il dispose alors de la base GeoIP et
-   des bons types de champs dès le premier log.
-
-Le dépôt fait foi : à chaque démarrage, `setup` remet les objets dans l'état versionné. Les
-données vivent dans quatre volumes nommés (`opensearch_data`, `db_data`, `nginx_logs`,
-`fluentbit_storage`) et survivent à `docker compose down`. Fluent Bit garde sa position de
-lecture et un tampon disque : un redémarrage ne perd ni ne duplique aucun log.
+Les conditions `depends_on` imposent l'ordre sans intervention humaine : `db`, `api` puis `nginx`
+(*healthy*) ; en parallèle `opensearch`, puis `security-setup` (comptes et rôles) et `dashboards` ;
+ensuite `setup` (base GeoIP, 4 templates d'index, tableaux de bord, recherches, canaux et 5
+moniteurs) ; enfin `fluent-bit`, qui ne démarre **que si `setup` a réussi** et dispose donc des bons
+types de champs dès le premier log. Le dépôt fait foi : à chaque démarrage, `setup` remet les objets
+dans l'état versionné. Les données vivent dans quatre volumes nommés et survivent à
+`docker compose down` ; Fluent Bit y garde sa position de lecture et un tampon disque, si bien qu'un
+redémarrage ne perd aucun log.
