@@ -79,7 +79,7 @@
           "name": "Message Discord",
           "destination_id": "channel-discord",
           "message_template": {
-            "source": "{\"content\":\"ALERTE INFRA-02 (haute) : taux de 5xx superieur a 5% sur 5 min. Ouvrir la recherche '02 - Erreurs 5xx'.\"}",
+            "source": "{\"content\":\"ALERTE INFRA-02 (haute) : {{ctx.results.0.aggregations.errors_5xx.doc_count}} erreurs 5xx sur {{ctx.results.0.aggregations.total.value}} requetes en 5 min (seuil 5%). Ouvrir la recherche '02 - Erreurs 5xx'.\"}",
             "lang": "mustache"
           },
           "throttle_enabled": true,

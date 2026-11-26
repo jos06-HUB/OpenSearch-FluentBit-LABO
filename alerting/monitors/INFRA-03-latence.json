@@ -46,7 +46,8 @@
               "percentiles": {
                 "field": "request_time",
                 "percents": [95],
-                "keyed": false
+                "keyed": false,
+                "format": "0.00"
               }
             }
           }
@@ -70,7 +71,7 @@
           "destination_id": "channel-mailpit",
           "subject_template": { "source": "[G5] {{ctx.monitor.name}}", "lang": "mustache" },
           "message_template": {
-            "source": "ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value}} s sur 5 min (seuil 1 s), sur {{ctx.results.0.aggregations.total.value}} requetes. Severity 3.",
+            "source": "ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value_as_string}} s sur 5 min (seuil 1 s), sur {{ctx.results.0.aggregations.total.value}} requetes. Severity 3.",
             "lang": "mustache"
           },
           "throttle_enabled": true,
@@ -83,7 +84,7 @@
           "name": "Message Discord",
           "destination_id": "channel-discord",
           "message_template": {
-            "source": "{\"content\":\"ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value}} s sur 5 min (seuil 1 s). Ouvrir le panneau 'Courbe de latence' de la Vue Exploitation.\"}",
+            "source": "{\"content\":\"ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value_as_string}} s sur 5 min (seuil 1 s). Ouvrir le panneau 'Courbe de latence' de la Vue Exploitation.\"}",
             "lang": "mustache"
           },
           "throttle_enabled": true,
