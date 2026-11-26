@@ -59,6 +59,12 @@ Options utiles : `--url`, `--parallel`, `--sqli`, `--brute`, `--no-latency`, `--
 Le script affiche un récapitulatif des codes HTTP à la fin de chaque phase et s'arrête
 immédiatement si la cible est injoignable.
 
+> **⚠️ Ne jamais combiner `--no-latency` avec la panne.** La phase « site lent » (6 min) sert aussi
+> à éloigner la panne du DoS. Sans elle, la panne tombe dans la même fenêtre de 5 minutes que les
+> 30 000 requêtes : 300 erreurs sur environ 30 000 requêtes font 1 %, sous le seuil de 5 %, et
+> **INFRA-02 ne sonne pas** (constaté le 26/11). Pour un essai court, utiliser
+> `--no-latency --no-outage`, ou rejouer la panne seule avec `--lines 10 --sqli 1 --brute 1 --no-latency`.
+
 **Trafic normal de fond** (à lancer dans un second terminal pendant la démo, ou pour les tests de J1) :
 ```bash
 ./scripts/traffic.sh --rate 2          # Ctrl+C pour arrêter et voir le résumé

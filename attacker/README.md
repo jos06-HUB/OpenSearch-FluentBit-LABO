@@ -17,16 +17,16 @@
 - `../scenario.sh` : Épreuve du feu complète — Phase 0 (pré-vérification), Phase 1 (DoS,
   30 000 requêtes réparties sur 10 IP publiques simulées), Phase 2 (SQLi : `OR 1=1`,
   `UNION SELECT`, `SLEEP(5)`, `information_schema`, UA `sqlmap`), Phase 3 (brute-force
-  401 sur `/login`, IP unique), Phase 4 (restitution : requêtes et liens Dashboards/Mailpit).
-  Options `--lines`, `--parallel`, `--sqli`, `--brute`, `--no-pause`, `--url`, `--quiet`.
+  401 sur `/login`, IP unique), Phase 4 (site lent : CPU de l'API limité, INFRA-03), Phase 5
+  (panne : API arrêtée 60 s, INFRA-02), Phase 6 (restitution : requêtes et liens Dashboards/Mailpit).
+  Options : voir `EPREUVE_DU_FEU.md` (ne jamais combiner `--no-latency` avec la panne).
 - `Dockerfile` (alpine + bash + curl + findutils, utilisateur non-root) et
-  `docker-compose.snippet.yml` : le **service `attacker` est à intégrer dans
-  `docker-compose.yml` par Précieux** (profil `attack`, réseau `dmz`).
+  `docker-compose.snippet.yml` : service `attacker` intégré à `docker-compose.yml` (profil
+  `attack`, réseau `dmz`).
 - `EPREUVE_DU_FEU.md` : guide de démonstration minute par minute, requêtes de recherche,
   liste des captures, analyse post-incident et dépannage.
 - `record-demo.sh` : enregistrement de secours de la démo (nécessite `ffmpeg`).
-- `../docs/rapport/7-epreuve-du-feu.md` : section 7 du rapport (à compléter avec les
-  mesures réelles relevées le jour J).
+- `../docs/rapport/7-epreuve-du-feu.md` : section 7 du rapport (Épreuve du feu du 25/11).
 
 ## À livrer
 - [x] **J1** — `scripts/traffic.sh` : trafic **normal** en continu (pages, recherches, quelques logins), utilisé par toute l'équipe pour tester

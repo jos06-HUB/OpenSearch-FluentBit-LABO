@@ -32,7 +32,7 @@ Champs : `time`, `client_ip`, `x_forwarded_for`, `method`, `uri`, `status`, `byt
     (le plugin ne sait pas lire `/host/proc`)
   - Nécessite le droit `metrics-*` pour `fluentbit_writer` (Marlyse), sinon 403
 - [x] **J3** — Filtres d'enrichissement : champ `service` (api, host) et `source` ; filtre `grep` qui retire `/health` (`env` et `host` non ajoutés : une seule machine)
-  - Fait : `grep` sur `/health` (Nginx et API), champ `service` (`api`, `host`) ; reste `env`, `host` (avec Christ)
+  - Fait : `grep` sur `/health` côté API (sondes de santé de Docker) ; côté Nginx le filtre est une simple sécurité, `/health` n'y étant déjà pas journalisé (`access_log off`) ; champ `service` (`api`, `host`)
 - [x] Rapport : **Analyse des logs collectés** (schéma du pipeline, exemple de log avant/après parsing)
 
 ## Terminé quand

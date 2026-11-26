@@ -79,6 +79,14 @@ for t in $TEMPLATES; do
     -H 'Content-Type: application/json' --data-binary "@$ROOT/templates/$t.json")"
   if [ "$code" = 200 ]; then ok "template $t"; else ko "template $t (HTTP $code)"; CRITICAL=1; fi
 done
+# Un seul nœud : aucune réplique possible. Sans ce réglage, les index système du plugin
+# Alerting gardent 1 réplique non assignée et le cluster reste « yellow ».
+code="$(req -o /dev/null -w '%{http_code}' -X PUT "$OS_URL/_cluster/settings" \
+  -H 'Content-Type: application/json' \
+  --data '{"persistent":{"cluster.default_number_of_replicas":0}}')"
+req -o /dev/null -X PUT "$OS_URL/.opendistro-alerting*,.opensearch-alerting*/_settings?expand_wildcards=all&allow_no_indices=true" \
+  -H 'Content-Type: application/json' --data '{"index":{"number_of_replicas":0}}' 2>/dev/null
+if [ "$code" = 200 ]; then ok "répliques à 0 (nœud unique, cluster vert)"; else ko "répliques à 0 (HTTP $code)"; fi
 
 # --- 3. Tableaux de bord et recherches ---------------------------------
 step "3/4 Tableaux de bord, index patterns et recherches"
