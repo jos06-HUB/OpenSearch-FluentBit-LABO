@@ -17,7 +17,7 @@ demande 4). Toutes portent sur l'index `logs-nginx-*`, dont le champ de temps es
 
 La cinquième alerte, **INFRA-03**, calcule le 95e percentile de `request_time` sur 5 minutes et
 notifie Mailpit et Discord quand il dépasse 1 s (sévérité 3). Elle est chargée par `alerting/scripts/setup-alerts.sh` et alignée sur le
-panneau « Courbe de latence » de la Vue Exploitation (`dashboards/indicateurs.md`, indicateur 5).
+panneau « Latence request_time p50 / p95 / p99 » de la Vue Exploitation (`dashboards/indicateurs.md`, indicateur 5).
 
 ## 6.2 Justification des seuils et de la réduction du bruit
 

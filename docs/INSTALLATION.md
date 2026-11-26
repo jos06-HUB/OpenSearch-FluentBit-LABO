@@ -65,4 +65,5 @@ Puis ouvrir **https**://localhost:5601 (accepter le certificat de notre CA une f
 | Mot de passe admin refusé au démarrage | Il doit contenir majuscule, minuscule, chiffre et caractère spécial (8+ caractères) |
 | Changement d'un mot de passe de service sans effet | Relancer `docker compose run --rm security-setup` pour recharger les hash |
 | `curl: (60) SSL certificate problem` | Utiliser `--cacert certs/root-ca.crt`, ou importer ce fichier dans le navigateur |
+| Plus d'alerte Discord après un changement de réseau (Wi-Fi, partage de connexion) | OpenSearch garde l'ancien serveur DNS : `docker compose restart opensearch`. À vérifier avant la démo avec `alerting/scripts/test-webhook.sh` |
 | `security-setup` en `exited (1)` | Vérifier que les 5 mots de passe sont renseignés dans `.env` et que `certs/` contient les certificats |

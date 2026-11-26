@@ -84,7 +84,7 @@
           "name": "Message Discord",
           "destination_id": "channel-discord",
           "message_template": {
-            "source": "{\"content\":\"ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value_as_string}} s sur 5 min (seuil 1 s). Ouvrir le panneau 'Courbe de latence' de la Vue Exploitation.\"}",
+            "source": "{\"content\":\"ALERTE INFRA-03 (moyenne) : latence p95 = {{ctx.results.0.aggregations.p95.values.0.value_as_string}} s sur 5 min (seuil 1 s). Ouvrir le panneau 'Latence request_time p50 / p95 / p99' de la Vue Exploitation.\"}",
             "lang": "mustache"
           },
           "throttle_enabled": true,
