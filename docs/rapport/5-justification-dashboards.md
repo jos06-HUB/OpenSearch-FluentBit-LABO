@@ -104,8 +104,8 @@ de l'IP 185.220.101.5 et les sources suspectes sur la carte sont visibles en que
 ## 5.4 Vue Direction
 
 La Vue Direction s'adresse à un lecteur non technique : elle répond à la seule question « le
-service tient-il ses engagements ? ». Elle ne contient que cinq panneaux, des gros chiffres
-colorés et une courbe d'activité, sans aucune requête visible. Chaque libellé précise la
+service tient-il ses engagements ? ». Elle ne contient que six panneaux, des gros chiffres
+colorés, une courbe d'activité et une carte, sans aucune requête visible. Chaque libellé précise la
 période affichée, pour qu'un chiffre ne soit jamais lu sans sa fenêtre de temps.
 
 | Panneau | Ce qu'il mesure | Vert | Orange | Rouge |
@@ -115,12 +115,13 @@ période affichée, pour qu'un chiffre ne soit jamais lu sans sa fenêtre de tem
 | Requêtes malveillantes détectées | requêtes correspondant aux motifs SEC-01 et SEC-02 | 0 | de 1 à 9 | 10 ou plus |
 | Requêtes reçues | volume de trafic sur la période | sans seuil | sans seuil | sans seuil |
 | Activité du service | requêtes dans le temps | courbe | courbe | courbe |
+| Origine des visiteurs | position géographique des requêtes (GeoIP) | carte | carte | carte |
 
 Les seuils de disponibilité et de SLO reprennent les objectifs du projet (99,5 % et 99 %). Le
 passage au rouge à 95 % de disponibilité n'est pas arbitraire : il correspond au seuil de 5 %
 d'erreurs serveur de l'alerte INFRA-02, de sorte que le tableau de bord ne contredit jamais une
-alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre une
-cinquantaine de requêtes malveillantes pour deux attaques, chacune signalée par une seule
+alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre
+plusieurs dizaines de requêtes malveillantes (89 sur la capture ci-dessous, scénario partiel) pour deux attaques, chacune signalée par une seule
 alerte (SEC-01 et SEC-02). Toute requête malveillante le fait passer à l'orange, et dix ou
 plus au rouge.
 
@@ -132,13 +133,22 @@ rouge pour une seule minute dégradée.
 
 ![Vue Direction](../captures/klervie-vue-direction.png)
 
-Sur les données actuelles, la disponibilité est de 100 % et le respect du SLO de 98,8 %
-(397 requêtes sur 402 sous les 500 ms), ce qui place ce panneau en orange. Les 5 requêtes
-lentes sont réelles ; l'affichage orange est donc le comportement attendu, et non un défaut.
-Aucune requête malveillante n'apparaît tant que le script `scenario.sh` n'a pas été exécuté.
+La capture a été prise pendant une exécution **partielle** de `scenario.sh`, et non pendant une
+Épreuve du feu complète : la phase de déni de service n'a envoyé que quelques dizaines de
+requêtes au lieu de plus de 30 000 (anomalie du script lancé dans un terminal, signalée à
+l'équipe), et la phase d'erreurs 5xx n'existe pas encore. Les valeurs ne sont donc pas celles
+d'une Épreuve du feu : elles montrent que chaque panneau réagit. La disponibilité reste à
+100 % (aucune erreur 5xx), le respect du SLO tombe à 16,8 % et passe au rouge parce que la
+phase « site lent » représente presque tout le trafic de la période, 89 requêtes malveillantes
+sont comptées (rouge) sur 1 230 requêtes reçues, et la courbe montre le pic d'activité. Hors
+scénario, aucune requête malveillante n'apparaît. Cette capture sera refaite avec une Épreuve
+du feu complète.
 
-La répartition géographique des visiteurs est prévue par la maquette, mais elle dépend du
-filtre GeoIP (voir 5.6) : le panneau sera ajouté dès que `client_geo.location` sera alimenté.
+La carte « Origine des visiteurs » répond à une question de direction : d'où vient notre
+trafic, et un pays inattendu apparaît-il ? Elle s'appuie sur le champ `client_geo.location`
+alimenté par le filtre GeoIP de Fluent Bit, et compte toutes les requêtes, pas seulement les
+suspectes (la carte des sources suspectes est dans la Vue Exploitation). Chaque point est un
+groupe de visiteurs d'une même zone ; sa couleur indique le volume.
 
 ## 5.5 Première preuve d'exécution
 
