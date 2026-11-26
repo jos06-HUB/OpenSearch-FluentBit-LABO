@@ -120,16 +120,14 @@ couleur par classe : l'erreur se voit sans lire la légende.
 
 ![Codes HTTP, avec les 502 et 504 en rouge pendant la panne](../captures/jerry-exploitation-03-panne.png)
 
-**4. La vue complète à la fin du scénario**, sur les 30 dernières minutes : en haut, le débit, la latence,
-les codes HTTP et le top des IP ; au milieu, les URL en erreur, les User-Agents (dont `curl/8.5.0
+**4. La vue complète à la fin du scénario.** Le haut de page (le débit, la latence, les codes HTTP et le top
+des IP) est celui de la première capture ; le milieu, les URL en erreur, les User-Agents (dont `curl/8.5.0
 latence-INFRA03`, la signature du scénario) et les requêtes suspectes ; en bas, le CPU et la RAM de
 l'hôte, la carte des sources suspectes, le top des pays et les derniers logs d'erreur.
 
-![Vue Exploitation, haut de page](../captures/jerry-exploitation-04-vue-haut.png)
+![Vue Exploitation, milieu de page](../captures/jerry-exploitation-04-vue-milieu.png)
 
-![Vue Exploitation, milieu de page](../captures/jerry-exploitation-05-vue-milieu.png)
-
-![Vue Exploitation, bas de page](../captures/jerry-exploitation-06-vue-bas.png)
+![Vue Exploitation, bas de page](../captures/jerry-exploitation-05-vue-bas.png)
 
 **Un défaut trouvé grâce à ce tableau de bord.** Lors d'une première exécution, le pic affichait
 82 000 requêtes par minute pour 30 000 envoyées. En comparant le fichier de logs Nginx (36 950 lignes) et
@@ -140,12 +138,13 @@ pendant le DoS, la réponse d'OpenSearch à un envoi groupé dépassait le tampo
 
 | | Avant la correction | Après la correction |
 |---|---|---|
-| Requêtes envoyées | 30 000 (phase DoS) | 31 416 (scénario complet) |
+| Requêtes réelles | 36 950 lignes Nginx | 31 416 (scénario complet) |
 | Documents indexés | 103 554 | 31 417 |
 | Pic de « Requêtes par minute » | 82 000 | 10 600 |
 
-L'écart d'un document après correction est la requête de vérification `/health`. Les captures de
-ce paragraphe viennent de la seconde exécution. Leçon pour un SOC : comparer le nombre d'événements émis et
+L'écart d'un document après correction (31 417 pour 31 416) ne vient pas de `/health`, que Nginx ne journalise pas.
+Il vient de requêtes manuelles faites depuis l'hôte (adresse 172.21.0.1), hors scénario : à une ou deux lignes près, chaque
+requête est indexée une seule fois. Les captures de ce paragraphe viennent de la seconde exécution. Leçon pour un SOC : comparer le nombre d'événements émis et
 le nombre d'événements indexés, car un tableau de bord peut afficher des volumes faux sans qu'aucune alerte ne se déclenche.
 
 ## 5.4 Vue Direction
