@@ -218,7 +218,11 @@ pipeline:
       storage.total_limit_size: 256M
       # En cas de rejet par OpenSearch, la raison exacte apparaît dans les logs de Fluent Bit
       trace_error: on
-      buffer_size: 512KB
+      # Taille max de la RÉPONSE d'OpenSearch au _bulk (~190 octets par document).
+      # 512KB ne suffit plus au-delà de ~2 700 documents par lot (DoS) : Fluent Bit
+      # ne lit pas la réponse, croit à un échec et renvoie un lot DÉJÀ indexé
+      # -> doublons (x4,5 mesuré le 26/11). 4MB couvre ~20 000 documents.
+      buffer_size: 4MB
 
     # Logs de l'API -> logs-app-AAAA.MM.JJ (mêmes réglages de sécurité et de fiabilité)
     - name: opensearch
@@ -240,7 +244,7 @@ pipeline:
       retry_limit: 10
       storage.total_limit_size: 128M
       trace_error: on
-      buffer_size: 512KB
+      buffer_size: 4MB
 
     # Logs système -> logs-system-AAAA.MM.JJ
     - name: opensearch
@@ -262,7 +266,7 @@ pipeline:
       retry_limit: 10
       storage.total_limit_size: 128M
       trace_error: on
-      buffer_size: 512KB
+      buffer_size: 4MB
 
     # Métriques -> metrics-AAAA.MM.JJ (fluentbit_writer doit avoir le droit d'écrire dans metrics-*)
     - name: opensearch
@@ -284,4 +288,4 @@ pipeline:
       retry_limit: 10
       storage.total_limit_size: 64M
       trace_error: on
-      buffer_size: 512KB
+      buffer_size: 4MB
