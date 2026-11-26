@@ -4,7 +4,7 @@
 # Toutes les requêtes visent UNIQUEMENT la cible locale définie par BASE_URL.
 set -uo pipefail
 
-LINES=30000
+DOS_LINES=30000   # pas « LINES » : bash la remplace par la hauteur du terminal (checkwinsize)
 PARALLEL=16
 SQLI_COUNT=15
 BRUTE_COUNT=40
@@ -43,7 +43,7 @@ EOF
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -u|--url)      BASE_URL="${2:-}"; shift 2 ;;
-    -l|--lines)    LINES="${2:-}"; shift 2 ;;
+    -l|--lines)    DOS_LINES="${2:-}"; shift 2 ;;
     -p|--parallel) PARALLEL="${2:-}"; shift 2 ;;
     --sqli)        SQLI_COUNT="${2:-}"; shift 2 ;;
     --brute)       BRUTE_COUNT="${2:-}"; shift 2 ;;
@@ -57,7 +57,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-for value_name in LINES PARALLEL SQLI_COUNT BRUTE_COUNT LATENCY_SECONDS LATENCY_RATE; do
+for value_name in DOS_LINES PARALLEL SQLI_COUNT BRUTE_COUNT LATENCY_SECONDS LATENCY_RATE; do
   value="${!value_name}"
   case "$value" in ''|*[!0-9]*) printf '%s doit être un entier.\n' "$value_name" >&2; exit 2 ;; esac
 done
@@ -171,11 +171,11 @@ BRUTE_PASSWORDS=(
   qwertyuiop abc123456 P@ssw0rd1 password2026
 )
 
-step "Phase 1/5 — Déni de service : $LINES requêtes (objectif ≥ 30 000 lignes)"
+step "Phase 1/5 — Déni de service : $DOS_LINES requêtes (objectif ≥ 30 000 lignes)"
 URLS="$TMPDIR_RUN/urls.txt"
 : > "$URLS"
-BASECOUNT=$(( LINES / ${#IPS[@]} ))
-REMAINDER=$(( LINES % ${#IPS[@]} ))
+BASECOUNT=$(( DOS_LINES / ${#IPS[@]} ))
+REMAINDER=$(( DOS_LINES % ${#IPS[@]} ))
 for index in "${!IPS[@]}"; do
   ip="${IPS[$index]%%|*}"
   share=$(( BASECOUNT + (index < REMAINDER ? 1 : 0) ))
@@ -186,8 +186,8 @@ for index in "${!IPS[@]}"; do
   info "  IP $ip : $share requêtes -> $path"
 done
 VALID="$(valid_count)"
-if [ "$VALID" -lt "$LINES" ]; then
-  MISSING=$(( LINES - VALID ))
+if [ "$VALID" -lt "$DOS_LINES" ]; then
+  MISSING=$(( DOS_LINES - VALID ))
   info "  $MISSING requêtes à relancer (connexions échouées)"
   send_chunk "$MISSING" "${IPS[0]%%|*}" "${PATHS[0]}" "${UAS[0]}"
 fi
