@@ -39,7 +39,7 @@ Chaque recherche est reliée à une alerte du catalogue (`alerting/README.md`) :
 |---|---|---|---|---|---|---|
 | 1 | `01 - Trafic normal` | logs-nginx-* | `NOT status:[400 TO 599]` | la baseline avant l'attaque, à comparer avec la suite | début | — |
 | 2 | `02 - Erreurs 5xx` | logs-nginx-* | `status:[500 TO 599]` | la panne / le pic d'erreurs serveur | Épreuve du feu | INFRA-02 |
-| 3 | `03 - SQLi dans l'URI` | logs-nginx-* | `uri:(*UNION* OR *SELECT* OR *1=1* OR *SLEEP* OR *information_schema*)` | l'injection telle qu'elle arrive, dans l'URL | SQLi | SEC-01 |
+| 3 | `03 - SQLi dans l'URI` | logs-nginx-* | `uri:(*UNION* OR *SELECT* OR *SLEEP* OR *information_schema*) OR uri.keyword:*1=1*` | l'injection telle qu'elle arrive, dans l'URL | SQLi | SEC-01 |
 | 4 | `04 - SQLi côté API` | logs-app-* | `query:(*UNION* OR *SELECT* OR *SLEEP* OR *information_schema*) OR query.keyword:*1=1*` | la même attaque **décodée**, lisible par un humain | SQLi | SEC-01 |
 | 5 | `05 - Outil sqlmap` | logs-nginx-* | `user_agent.keyword:*sqlmap*` | l'outil utilisé par l'attaquant | SQLi | SEC-01 |
 | 6 | `06 - Brute-force login` | logs-nginx-* | `uri:"/login" AND status:401` | les échecs de connexion en rafale | brute-force | SEC-02 |

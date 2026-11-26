@@ -193,6 +193,34 @@ pipeline:
       match: system.*
       add: ["service host"]
 
+    # RAM utilisée en % (mem_p), comme la commande free : (MemTotal - MemAvailable) / MemTotal.
+    # Mem.used de Fluent Bit compte aussi le cache disque, que Linux libère à la demande :
+    # Mem.used / Mem.total afficherait ~97 % en permanence au lieu de ~78 % réellement utilisés.
+    - name: lua
+      match: metrics.mem
+      call: mem_pourcent
+      code: |
+        function mem_pourcent(tag, ts, record)
+          local total, dispo
+          local f = io.open("/proc/meminfo", "r")
+          if f then
+            for line in f:lines() do
+              local k, v = line:match("^(%w+):%s+(%d+)")
+              if k == "MemTotal" then total = tonumber(v) end
+              if k == "MemAvailable" then dispo = tonumber(v) end
+            end
+            f:close()
+          end
+          if total and dispo and total > 0 then
+            record["mem_p"] = (total - dispo) * 100.0 / total
+          elseif record["Mem.total"] and record["Mem.total"] > 0 then
+            record["mem_p"] = record["Mem.used"] * 100.0 / record["Mem.total"]
+          else
+            return 0, ts, record
+          end
+          return 2, ts, record
+        end
+
   outputs:
     # Logs Nginx -> OpenSearch, un index par jour : logs-nginx-AAAA.MM.JJ
     - name: opensearch

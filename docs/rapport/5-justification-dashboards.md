@@ -65,7 +65,7 @@ carte, grâce au filtre GeoIP) ; le panneau CPU et RAM repose sur `metrics-*`.
 | Derniers logs d'erreur | Que s'est-il passé exactement ? | recherche sauvegardée `status:[400 TO 599]`, triée par date décroissante | tout franchissement d'alerte | lire la requête brute, puis ouvrir Discover pour l'analyse |
 | Top 10 pays sources | D'où vient le trafic ? | `terms` sur `client_geo.country_name` | pas d'alerte, lecture qualitative | repérer un pays inhabituel avant de filtrer |
 | Carte des sources suspectes | D'où viennent les attaques ? | `geohash` sur `client_geo.location` (`geo_point`), filtré sur les motifs SEC-01 et SEC-02 | pas d'alerte, lecture qualitative | situer l'origine et préparer le blocage géographique |
-| CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `Mem.used / Mem.total` | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
+| CPU et RAM de l'hôte | La machine tient-elle ? | USE sur `metrics-*` : `cpu_p` et `mem_p` (RAM réellement utilisée, calculée comme `free` par un filtre Lua de Fluent Bit) | pas d'alerte à ce stade ; repère visuel à 100 % | décider d'un redimensionnement ou d'un arrêt de service |
 
 Cinq choix méritent une justification explicite.
 
@@ -167,7 +167,7 @@ Les seuils de disponibilité et de SLO reprennent les objectifs du projet (99,5 
 passage au rouge à 95 % de disponibilité n'est pas arbitraire : il correspond au seuil de 5 %
 d'erreurs serveur de l'alerte INFRA-02, de sorte que le tableau de bord ne contredit jamais une
 alerte. Le compteur affiche des requêtes, pas des incidents : après l'Épreuve du feu, il montre
-plusieurs dizaines de requêtes malveillantes (89 sur la capture ci-dessous, scénario partiel) pour deux attaques, chacune signalée par une seule
+plusieurs dizaines de requêtes malveillantes (55 lors de l'Épreuve du feu du 25/11) pour deux attaques, chacune signalée par une seule
 alerte (SEC-01 et SEC-02). Toute requête malveillante le fait passer à l'orange, et dix ou
 plus au rouge.
 
@@ -177,18 +177,19 @@ en 401). Les deux pourcentages sont calculés par un rapport de filtres sur l'en
 période, et non sur le dernier intervalle, afin d'éviter qu'un chiffre isolé ne s'affiche en
 rouge pour une seule minute dégradée.
 
-![Vue Direction](../captures/klervie-vue-direction.png)
+![Vue Direction](../captures/klervie-vue-direction-v2.png)
 
-La capture a été prise pendant une exécution **partielle** de `scenario.sh`, et non pendant une
-Épreuve du feu complète : la phase de déni de service n'a envoyé que quelques dizaines de
-requêtes au lieu de plus de 30 000 (anomalie du script lancé dans un terminal, signalée à
-l'équipe), et la phase d'erreurs 5xx n'existe pas encore. Les valeurs ne sont donc pas celles
-d'une Épreuve du feu : elles montrent que chaque panneau réagit. La disponibilité reste à
-100 % (aucune erreur 5xx), le respect du SLO tombe à 16,8 % et passe au rouge parce que la
-phase « site lent » représente presque tout le trafic de la période, 89 requêtes malveillantes
-sont comptées (rouge) sur 1 230 requêtes reçues, et la courbe montre le pic d'activité. Hors
-scénario, aucune requête malveillante n'apparaît. Cette capture sera refaite avec une Épreuve
-du feu complète.
+La capture a été prise juste après l'Épreuve du feu du 25 novembre (trente dernières minutes) :
+31 629 requêtes reçues, **53 requêtes malveillantes** (rouge ; 55 depuis la correction du motif
+`1=1`, voir §6.6), une disponibilité de **99,1 %**
+et un respect du SLO de **95,9 %**, tous deux en orange. Chaque couleur s'explique par un
+événement réel : les 300 erreurs 5xx de la panne de l'API font descendre la disponibilité sous
+99,5 %, les requêtes du « site lent » font sortir le SLO de la zone verte. Avant le scénario,
+le même tableau affichait 100 % de disponibilité et aucune requête malveillante.
+
+La disponibilité à 99,1 % ne contredit pas l'alerte INFRA-02, qui a mesuré 62 % d'erreurs : le
+tableau couvre trente minutes, le moniteur les cinq dernières. C'est précisément le rôle des
+deux outils : l'alerte réagit vite sur une fenêtre courte, la Vue Direction résume la période.
 
 La carte « Origine des visiteurs » répond à une question de direction : d'où vient notre
 trafic, et un pays inattendu apparaît-il ? Elle s'appuie sur le champ `client_geo.location`
@@ -230,9 +231,12 @@ service `setup` les recharge à chaque `docker compose up -d`.
 1. **Le panneau USE est partiel.** Il montre le CPU et la RAM de l'hôte. Le disque et le réseau
    arrivent bien dans `metrics-*` (balises `metrics.disk` et `metrics.netif`) mais ne sont pas
    encore affichés, faute d'un seuil défini pour les lire.
-2. **Le fond de carte dépend d'un service externe.** Il vient du service de cartes d'OpenSearch
-   (Internet requis). Sans accès, les points restent placés d'après la GeoIP, mais sans fond ; le
-   top 10 des pays de la Vue Exploitation donne alors la lecture par pays.
+2. **Le fond de carte dépend d'un service externe.** Les deux cartes (sources suspectes en Vue
+   Exploitation, visiteurs en Vue Direction) prennent leur fond dans le service de cartes
+   d'OpenSearch (Internet requis). Sans accès, les points restent placés d'après la GeoIP, mais
+   sans fond ; le top 10 des pays de la Vue Exploitation donne alors la lecture par pays. Les
+   positions viennent d'IP publiques simulées (`X-Forwarded-For`) : elles illustrent la chaîne
+   GeoIP, pas une vraie clientèle.
 3. **Les alertes n'ont pas de panneau dédié.** Les seuils sont rappelés dans les titres et dans
    la ligne de seuil de la latence, mais l'état des moniteurs se consulte dans le plugin Alerting.
 
