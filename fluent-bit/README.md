@@ -31,9 +31,9 @@ Champs : `time`, `client_ip`, `x_forwarded_for`, `method`, `uri`, `status`, `byt
   - `cpu`, `mem` et `disk` mesurent toute la machine ; `netif` ne mesure que l'interface `eth0` du conteneur
     (le plugin ne sait pas lire `/host/proc`)
   - Nécessite le droit `metrics-*` pour `fluentbit_writer` (Marlyse), sinon 403
-- [ ] **J3** — Filtres d'enrichissement : `service`, `env`, `host` ; filtre `grep` pour retirer le bruit (`/health`)
+- [x] **J3** — Filtres d'enrichissement : champ `service` (api, host) et `source` ; filtre `grep` qui retire `/health` (`env` et `host` non ajoutés : une seule machine)
   - Fait : `grep` sur `/health` (Nginx et API), champ `service` (`api`, `host`) ; reste `env`, `host` (avec Christ)
-- [ ] Rapport : **Analyse des logs collectés** (schéma du pipeline, exemple de log avant/après parsing)
+- [x] Rapport : **Analyse des logs collectés** (schéma du pipeline, exemple de log avant/après parsing)
 
 ## Terminé quand
 - Dans Dashboards → *Discover*, les index `logs-nginx-*` reçoivent les requêtes en quelques secondes
