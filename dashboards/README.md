@@ -17,7 +17,8 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
 - [x] **J4** — **Vue Exploitation v2** (Jerry) : 11 panneaux (requêtes par minute, latence `request_time` p50/p95/p99 avec seuil à 1 s, codes HTTP, top 10 IP, top 10 URL en erreur, top User-Agents, requêtes suspectes, CPU et RAM de l'hôte, carte des sources suspectes, top 10 pays, derniers logs d'erreur), exportés dans `saved_objects/vue-exploitation.ndjson`. Index patterns `metrics-*` et `logs-system-*` dans `saved_objects/index-patterns.ndjson`
 - [x] **J4** — Recherches sauvegardées pour la démo : 10 sur 10 créées et exportées dans `saved_objects/recherches-sauvegardees.ndjson` (la n° 4 utilise l'index pattern `logs-app-*`)
 - [x] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson`, rechargés par le service `setup` (PR #25) à chaque `docker compose up -d`. Exporter ses modifications en NDJSON **avant** chaque `up`, sinon `setup` les écrase
-- [ ] Rapport : **Justification des dashboards** (une capture + une phrase de justification par panneau) : la partie Vue Exploitation est rédigée dans `docs/rapport/5-justification-dashboards.md`, la Vue Direction est rédigée au §5.4
+- [x] Rapport : **Justification des dashboards**, partie Vue Exploitation (§5.3) : panneau par panneau, lisibilité vérifiée, captures de l'Épreuve du feu complète (`docs/captures/jerry-exploitation-*.png`)
+- [ ] Rapport : Vue Direction (§5.4, Klervie) : capture à refaire avec une Épreuve du feu complète, Fluent Bit corrigé
 
 ## Terminé quand
 Après `docker compose down -v && docker compose up -d`, les 2 tableaux de bord réapparaissent **sans rien refaire à la main**,

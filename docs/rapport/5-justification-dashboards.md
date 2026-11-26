@@ -97,15 +97,56 @@ légende : 2xx en vert, 3xx en bleu, 4xx en orange, 5xx en rouge. Chaque axe por
 par minute »), et la légende de la latence nomme le champ mesuré (`request_time`) et le
 percentile (50, 95, 99).
 
-![Vue Exploitation](../captures/jerry-vue-exploitation.png)
+Les captures ci-dessous ont été prises pendant l'**Épreuve du feu complète** (`./scenario.sh --no-pause`,
+6 phases, 31 416 requêtes envoyées), avec Fluent Bit corrigé (voir plus bas). Chacune montre le moment
+où un panneau fait son travail.
 
-La capture montre la Vue Exploitation complète : le débit par minute et la latence (avec son
-seuil à 1 s) en tête, les codes HTTP et le top des IP, puis les URL en erreur, les User-Agents
-et les requêtes suspectes, le CPU et la RAM de l'hôte, la carte des sources suspectes, le top
-des pays et les derniers logs d'erreur.
-Elle a été prise pendant l'exécution de `scenario.sh` : le pic de requêtes par minute, le p95 de
-la latence au-dessus de la ligne rouge à 1 s (phase « site lent »), les 40 échecs de connexion
-de l'IP 185.220.101.5 et les sources suspectes sur la carte sont visibles en quelques secondes.
+**1. Le déni de service (phase 1).** Un pic net de 10 600 requêtes par minute, des codes 200 presque
+exclusifs, et un top 10 des IP où dix sources simulées pèsent chacune 3 000 requêtes : le profil d'un
+DoS réparti, lisible en moins de dix secondes.
+
+![Débit, codes HTTP et top des IP pendant le DoS](../captures/jerry-exploitation-01-dos.png)
+
+**2. Le site lent (phase 4).** Le p95 de `request_time` franchit la ligne rouge à 1 s vers 10 h 15 et
+monte jusqu'à 12 s, le délai maximal des requêtes du scénario. Pendant ce temps aucun code 5xx n'apparaît :
+les requêtes aboutissent (200) ou sont abandonnées par le client après 12 s (code 499, 590 sur 1 044). Le site
+est lent, pas en panne, et seule la courbe de latence le montre, ce qui justifie sa place en tête de vue.
+
+![Latence p50, p95 et p99 au-dessus du seuil de 1 s](../captures/jerry-exploitation-02-latence.png)
+
+**3. La panne de l'API (phase 5).** Les codes 502 et 504, en rouge, apparaissent sur « Codes HTTP dans le
+temps » pendant les 60 secondes d'arrêt, avec environ 100 requêtes par minute. C'est la raison de la
+couleur par classe : l'erreur se voit sans lire la légende.
+
+![Codes HTTP, avec les 502 et 504 en rouge pendant la panne](../captures/jerry-exploitation-03-panne.png)
+
+**4. La vue complète à la fin du scénario**, sur les 30 dernières minutes : en haut, le débit, la latence,
+les codes HTTP et le top des IP ; au milieu, les URL en erreur, les User-Agents (dont `curl/8.5.0
+latence-INFRA03`, la signature du scénario) et les requêtes suspectes ; en bas, le CPU et la RAM de
+l'hôte, la carte des sources suspectes, le top des pays et les derniers logs d'erreur.
+
+![Vue Exploitation, haut de page](../captures/jerry-exploitation-04-vue-haut.png)
+
+![Vue Exploitation, milieu de page](../captures/jerry-exploitation-05-vue-milieu.png)
+
+![Vue Exploitation, bas de page](../captures/jerry-exploitation-06-vue-bas.png)
+
+**Un défaut trouvé grâce à ce tableau de bord.** Lors d'une première exécution, le pic affichait
+82 000 requêtes par minute pour 30 000 envoyées. En comparant le fichier de logs Nginx (36 950 lignes) et
+l'index (103 554 documents), on a constaté que chaque requête était indexée en moyenne 2,8 fois :
+pendant le DoS, la réponse d'OpenSearch à un envoi groupé dépassait le tampon de lecture de Fluent Bit
+(`buffer_size: 512KB`, message « cannot increase buffer » dans ses logs). Fluent Bit croyait l'envoi
+échoué et renvoyait des lots déjà indexés. Le tampon a été porté à 4 Mo (PR #32, Précieux).
+
+| | Avant la correction | Après la correction |
+|---|---|---|
+| Requêtes envoyées | 30 000 (phase DoS) | 31 416 (scénario complet) |
+| Documents indexés | 103 554 | 31 417 |
+| Pic de « Requêtes par minute » | 82 000 | 10 600 |
+
+L'écart d'un document après correction est la requête de vérification `/health`. Les captures de
+ce paragraphe viennent de la seconde exécution. Leçon pour un SOC : comparer le nombre d'événements émis et
+le nombre d'événements indexés, car un tableau de bord peut afficher des volumes faux sans qu'aucune alerte ne se déclenche.
 
 ## 5.4 Vue Direction
 
