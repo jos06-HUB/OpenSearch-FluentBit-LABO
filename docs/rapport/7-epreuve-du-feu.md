@@ -159,8 +159,9 @@ aussi les ressources d'OpenSearch, ce qui ne serait pas le cas avec un collecteu
   est aujourd'hui vue à travers les 5xx, avec jusqu'à cinq minutes de délai.
 - Recalibrer la phase de latence sur la machine de démonstration et fermer les autres
   applications avant de lancer le scénario.
-- Harmoniser les messages : le message Discord d'INFRA-02 ne reprend pas les chiffres du mail,
-  et la latence d'INFRA-03 s'affiche sans arrondi (« 12.001999855041504 s »).
+- ~~Harmoniser les messages~~ **fait le 26/11** : le message Discord d'INFRA-02 donne désormais
+  les mêmes chiffres que le mail, et la latence d'INFRA-03 est arrondie par OpenSearch lui-même
+  (paramètre `format` du percentile) : « 12.00 s » au lieu de « 12.001999855041504 s ».
 - Conserver une vidéo de secours (`attacker/record-demo.sh`) en cas de panne le jour J.
 
 ## 7.8 Commandes de rejeu
