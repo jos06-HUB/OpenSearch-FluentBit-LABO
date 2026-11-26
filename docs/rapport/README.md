@@ -14,7 +14,7 @@ Chacun rédige sa partie **au fil de l'eau** (pas le dernier jour) et dépose se
 | 6 | Catalogue des alertes et protocole d'incident | Christ | 2-3 | [x] résultats réels de l'Épreuve du feu et correction SEC-01 ([6-catalogue-alertes.md](6-catalogue-alertes.md)) |
 | 7 | Dossier de l'Épreuve du feu (déroulé, preuves, post-mortem) | Gille-Christ | 3 | [x] rédigé avec l'Épreuve du feu du 25/11 (5 alertes sur 5), 13 captures ([7-epreuve-du-feu.md](7-epreuve-du-feu.md)) |
 | 8 | Bilan critique et recommandations | Tous | 1-2 | [x] rédigé, retours individuels à ajouter en 8.5 ([8-bilan.md](8-bilan.md)) |
-| — | Mise en page, annexes, relecture | Kenneth (relu par Précieux) | — | [ ] |
+| — | Mise en page, annexes, relecture | Kenneth (relu par Précieux) | — | [x] PDF généré par `scripts/build-rapport.py` |
 
 ## Présentation (25 min)
 | Créneau | Contenu | Intervenants |

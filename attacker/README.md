@@ -30,9 +30,9 @@
 
 ## À livrer
 - [x] **J1** — `scripts/traffic.sh` : trafic **normal** en continu (pages, recherches, quelques logins), utilisé par toute l'équipe pour tester
-- [ ] **J1** — Se mettre d'accord avec Kenneth sur les routes de l'API (`/login`, `/products?search=`)
+- [x] **J1** — Se mettre d'accord avec Kenneth sur les routes de l'API (`/login`, `/products?search=`)
   → voir `routes-a-valider.md`, à confirmer dès que l'API est branchée
-- [ ] **J3** — `Dockerfile` du conteneur `attacker` (alpine + `curl` + `findutils`) — fait ; **service dans `docker-compose.yml` à intégrer par Précieux** (snippet fourni)
+- [x] **J3** — `Dockerfile` du conteneur `attacker` (alpine + `curl` + `findutils`), service `attacker` dans `docker-compose.yml` (profil `attack`)
 - [x] **J3** — `scenario.sh` v1 (à la racine du dépôt) :
   - [x] Phase 0 : vérification que tout est `healthy`
   - [x] Phase 1 : **DoS** — rafale HTTP → ≥ 30 000 lignes
@@ -40,9 +40,9 @@
 - [x] **J4** — Phase 3 : **brute-force** sur `/login` (401 en rafale)
 - [x] **J4** — En-têtes `X-Forwarded-For` avec des **IP publiques de pays variés** (pour la carte GeoIP)
 - [x] **J4** — Affichage clair (couleurs, étapes numérotées, pauses), options `--lines N`, à la fin : liens Dashboards/Mailpit et requête à taper
-- [ ] **J6** — Enregistrer la **vidéo de secours** de la démo complète (`record-demo.sh` prêt, `ffmpeg` à installer)
+- [ ] **J6** — Enregistrer la **vidéo de secours** de la démo complète (`record-demo.sh` prêt)
 - [ ] Animer l'Épreuve du feu le jour J (minutes 10 → 18)
-- [ ] Rapport : **Dossier de l'Épreuve du feu** (section rédigée, chronologie/captures à compléter le jour J)
+- [x] Rapport : **Dossier de l'Épreuve du feu** (§7 : chronologie et preuves de l'Épreuve du 25/11)
 
 ## Terminé quand
 `./scenario.sh` lancé sur une stack fraîche → en moins de 2 minutes : pic visible dans les dashboards,

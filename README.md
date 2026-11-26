@@ -105,8 +105,8 @@ Règles de travail sur le dépôt : [docs/CONTRIBUER.md](docs/CONTRIBUER.md).
 - [x] Application cible derrière Nginx
 - [x] Collecte Fluent Bit → OpenSearch (Nginx, application, système, métriques, GeoIP)
 - [x] Certificats TLS maison, HTTPS Dashboards, comptes et rôles dédiés (`opensearch/README.md`)
-- [ ] Tableaux de bord « Vue Direction » et « Vue Exploitation »
+- [x] Tableaux de bord « Vue Direction » et « Vue Exploitation »
 - [x] 5 alertes (3 infrastructure, 2 sécurité) + notifications Mailpit / Discord
-- [ ] `scenario.sh` — Épreuve du feu
+- [x] `scenario.sh` — Épreuve du feu (5 phases, 5 alertes sur 5)
 - [x] Provisioning automatique (Monitoring as Code) : service `setup`
-- [ ] Rapport technique et présentation
+- [x] Rapport technique (`docs/rapport/rapport-groupe5.pdf`, 20 pages) et slides (`docs/slides/`)

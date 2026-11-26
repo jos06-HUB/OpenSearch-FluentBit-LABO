@@ -14,7 +14,7 @@
 - [x] Socle `docker-compose.yml` : réseaux, volumes, healthchecks, limites mémoire
 - [x] `preflight.sh`
 - [x] `gen-certs.sh` + service `security-setup` (Marlyse) — à lancer avant `docker compose up -d`
-- [ ] **J2** — Intégration des services `api` et `fluent-bit`
+- [x] **J2** — Intégration des services `api` et `fluent-bit`
 - [x] **J4** — Conteneur `setup` (one-shot) exécutant `setup.sh` après OpenSearch et Dashboards, avant Fluent Bit (testé sur une installation vierge : 1 min 54)
-- [ ] **J5** — README final, test de déploiement en 3 commandes
-- [ ] Rapport : Contexte, outil, matrice des responsabilités, schéma d'architecture et flux réseau
+- [x] **J5** — README final, test de déploiement en 3 commandes (`scripts/init.sh`)
+- [x] Rapport : Contexte, outil, matrice des responsabilités, schéma d'architecture et flux réseau

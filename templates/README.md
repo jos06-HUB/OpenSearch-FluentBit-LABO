@@ -13,7 +13,7 @@
   - `logs-system.json` : `host`, `ident`, `pid`, `priority`, `systemd_unit` → `keyword`, `message` → `text` + `keyword`
   - `metrics.json` : `cpu_p`, `user_p`, `system_p` et `cpuN.p_*` → `float` ; `Mem.*`, `Swap.*`,
     `read_size`, `write_size`, `eth0.rx/tx.*` → `long` ; `tag` (`metrics.cpu`, `metrics.mem`…) → `keyword`
-- [ ] **J4** — `ism-retention.json` : politique ISM (suppression des index après 7 jours)
+- [ ] **J4** — `ism-retention.json` : politique ISM (suppression des index après 7 jours) — *non réalisé, recommandation du §8.4*
 - [x] **J4** — Chargés automatiquement au démarrage par `scripts/setup.sh` (service `setup`, avant Fluent Bit)
 
 ## Terminé quand

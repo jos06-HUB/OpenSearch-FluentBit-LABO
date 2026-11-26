@@ -19,10 +19,10 @@
 - [x] **J1** — `db/init.sql` : tables `users`, `products` + données de test
 - [x] **J1** — `nginx/nginx.conf` : `proxy_pass` vers l'API, `real_ip_header X-Forwarded-For` (pour que la GeoIP voie des IP publiques)
 - [x] **J1** — Service `api` dans `docker-compose.yml` (réseau `backend`, healthcheck) — à valider avec Précieux
-- [ ] **J5** — `docs/recette.md` : checklist de tests (démarrage, logs, dashboards, 4 alertes, mail reçu)
-- [ ] **J5** — Test complet sur un **PC qui n'a jamais lancé le projet** : clone → 3 commandes → scénario
-- [ ] **J6** — Assemblage et mise en page du rapport (avec relecture de Précieux)
-- [ ] Rapport : section **Infrastructure cible** + annexes
+- [x] **J5** — Checklist de tests : `docs/TESTS.md` (25 tests, démarrage, logs, dashboards, 5 alertes, mail reçu)
+- [x] **J5** — Test complet sur une installation vierge : clone → 3 commandes → scénario (26/11, `up` en 3 min 53)
+- [x] **J6** — Assemblage et mise en page du rapport : `scripts/build-rapport.py` → `docs/rapport/rapport-groupe5.pdf`
+- [x] Rapport : section **Infrastructure cible** + annexes
 
 ## Terminé quand
 `curl "http://localhost:8080/products?search=test"` renvoie des produits, et la ligne correspondante apparaît dans `access.json`.

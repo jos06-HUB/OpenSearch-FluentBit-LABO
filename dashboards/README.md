@@ -18,7 +18,7 @@ Partage proposé : **Jerry** → Vue Exploitation + exports ; **Klervie** → Vu
 - [x] **J4** — Recherches sauvegardées pour la démo : 10 sur 10 créées et exportées dans `saved_objects/recherches-sauvegardees.ndjson` (la n° 4 utilise l'index pattern `logs-app-*`)
 - [x] **J4** — Export *Saved Objects* → `saved_objects/*.ndjson`, rechargés par le service `setup` (PR #25) à chaque `docker compose up -d`. Exporter ses modifications en NDJSON **avant** chaque `up`, sinon `setup` les écrase
 - [x] Rapport : **Justification des dashboards**, partie Vue Exploitation (§5.3) : panneau par panneau, lisibilité vérifiée, captures de l'Épreuve du feu complète (`docs/captures/jerry-exploitation-*.png`)
-- [ ] Rapport : Vue Direction (§5.4, Klervie) : capture à refaire avec une Épreuve du feu complète, Fluent Bit corrigé
+- [x] Rapport : Vue Direction (§5.4) : capture de l'Épreuve du feu du 25/11 (données sans doublon)
 
 ## Terminé quand
 Après `docker compose down -v && docker compose up -d`, les 2 tableaux de bord réapparaissent **sans rien refaire à la main**,

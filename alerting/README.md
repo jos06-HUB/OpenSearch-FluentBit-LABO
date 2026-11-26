@@ -41,7 +41,7 @@
 | INFRA-03 (bonus) | Latence | p95 `request_time` | > 1 s | 5 min | 3 |
 
 - [x] **J4** — Réduction du bruit : fenêtre dans la requête (`now-5m`), fréquence du moniteur, *throttling* (1 notification / 10 min), regroupement par IP
-- [ ] *(Bonus)* Détecteur **Anomaly Detection** sur le volume de requêtes
+- [ ] *(Bonus, non réalisé : recommandation du §8.4)* Détecteur **Anomaly Detection** sur le volume de requêtes
 - [x] Rapport : **Catalogue des alertes et protocole d'incident** (`docs/rapport/6-catalogue-alertes.md`)
 
 ## Terminé quand
