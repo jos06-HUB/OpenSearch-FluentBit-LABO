@@ -33,7 +33,7 @@ toc_html = "".join(
 MEMBRES = [  # ordre alphabétique des noms
     ("AKIBODE", "Klervie", ""), ("BOUKARI", "Marlyse", ""), ("CHETANGNI", "Kenneth", ""),
     ("GANSE", "Gille-Christ", ""), ("MEDJA", "Jerry", ""), ("TOBOULA", "Christ", ""),
-    ("ZANNOU", "Précieux", "chef d'équipe"),
+    ("ZANNOU", "Précieux", ""),
 ]
 membres = "".join(
     f'<li><b>{n}</b> {p}{f" <i>({r})</i>" if r else ""}</li>' for n, p, r in sorted(MEMBRES))
@@ -50,8 +50,8 @@ title = f"""
   <p class="genre">Rapport technique de projet</p>
   <h1 class="t">Moteur de logs et d'analyse de sécurité</h1>
   <p class="sous">OpenSearch 3.9 et Fluent Bit 5.1 · Groupe 5</p>
-  <div class="prof">Sous la supervision de<br><strong>M. ODJO</strong></div>
   <div class="equipe"><p class="lbl">Réalisé par</p><ul>{membres}</ul></div>
+  <div class="prof">Sous la supervision de<br><strong>M. ODJO</strong></div>
   <p class="date">{datetime.date.today().strftime('%d/%m/%Y')}</p>
 </section>
 <section class="toc"><h2 class="tt">Sommaire</h2><ul>{toc_html}</ul></section>
@@ -81,11 +81,11 @@ img { max-width: 100%; max-height: 7.5cm; display:block; margin: .4em auto }
 .titre .filiere { color:#555; font-size: 10.5pt; margin-bottom: 1.6cm }
 .titre .genre { text-transform: uppercase; letter-spacing: 2px; color:#777; font-size: 9.5pt }
 .titre .t { font-size: 25pt; border: none; color:#0b4f6c; margin: .3cm 0 .4cm; line-height: 1.25 }
-.titre .sous { font-size: 13.5pt; color:#333; margin-bottom: 1.6cm }
+.titre .sous { font-size: 13.5pt; color:#333; margin-bottom: 1.2cm }
 .titre .prof { display: inline-block; border: 2px solid #0b4f6c; border-radius: 6px; padding: .35cm 1.2cm;
   font-size: 11pt; color:#333; line-height: 1.6 }
 .titre .prof strong { font-size: 16pt; color:#0b4f6c }
-.titre .equipe { margin-top: 1.5cm } .titre .equipe .lbl { color:#777; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 2px }
+.titre .equipe { margin: 0 0 1cm } .titre .equipe .lbl { color:#777; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 2px }
 .titre .equipe ul { list-style: none; padding: 0; margin: .3cm 0; font-size: 10.8pt; line-height: 1.75 }
 .titre .date { color:#555; margin-top: 1cm }
 .toc { page-break-after: always } .toc ul { list-style: none; padding: 0; columns: 2; column-gap: 1cm; font-size: 8.6pt }
