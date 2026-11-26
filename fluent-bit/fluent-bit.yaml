@@ -127,8 +127,8 @@ pipeline:
       exclude: uri ^/health
 
     # --- GeoIP (J3, Christ) : pays / ville / coordonnées du client ----------
-    # Base DB-IP City Lite non versionnée : télécharger avec
-    # ./fluent-bit/christ/geoip/download-geoip.sh AVANT docker compose up -d.
+    # Base DB-IP City Lite non versionnée : téléchargée par le service setup
+    # (fluent-bit/christ/geoip/download-geoip.sh) avant le démarrage de Fluent Bit.
     # Nginx remplace déjà client_ip par l'IP publique de X-Forwarded-For.
     - name: geoip2
       match: nginx.access

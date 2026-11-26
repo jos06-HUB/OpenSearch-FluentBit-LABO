@@ -29,13 +29,17 @@ echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-opensearch.conf
 Dans le dossier du projet :
 
 ```bash
-cp .env.example .env        # remplacer TOUTES les valeurs A_REMPLACER, dont les 4 comptes de service
-./scripts/gen-certs.sh      # CA + certificats nœud/admin/dashboards dans certs/ (non versionné)
-./scripts/preflight.sh      # tout doit être [OK]
+./scripts/init.sh           # .env (mots de passe forts aléatoires), certificats, vérification : tout [OK]
 docker compose up -d        # 1re fois : 2 à 5 min (téléchargements), Internet nécessaire
 docker compose ps           # tout est "healthy", sauf security-setup et setup : "exited (0)"
 docker compose logs setup   # bilan du provisioning : tout doit être [OK]
 ```
+
+`init.sh` fait, dans l'ordre : `cp .env.example .env` en remplaçant chaque `A_REMPLACER` par un
+mot de passe fort, puis `./scripts/gen-certs.sh` et `./scripts/preflight.sh`. Il n'écrase jamais
+un `.env` existant : pour choisir ses propres mots de passe, créer `.env` à la main **avant** de
+le lancer. Les mots de passe se lisent dans `.env` (par exemple `OPENSEARCH_INITIAL_ADMIN_PASSWORD`
+pour le compte `admin`).
 
 **Rien d'autre à faire à la main :** le service `setup` (`scripts/setup.sh`) s'exécute après OpenSearch
 et Dashboards, et **avant** Fluent Bit. Il télécharge la base GeoIP DB-IP City Lite (non versionnée ;

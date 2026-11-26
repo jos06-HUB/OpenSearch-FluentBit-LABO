@@ -50,9 +50,10 @@ Captures générées sous forme de rendus de sorties CLI, reproductibles sans na
 |---|---|---|
 | [marlyse-admin-admin-refuse.png](../captures/marlyse-admin-admin-refuse.png) | `curl -k -i -u admin:admin https://localhost:9200` | `401 Unauthorized` (`-k` uniquement pour ignorer le certificat maison) |
 | [marlyse-certificat-ca.png](../captures/marlyse-certificat-ca.png) | `openssl s_client -connect localhost:5601 -CAfile certs/root-ca.crt` | Émetteur `CN=Groupe5 Root CA`, `Verify return code: 0 (ok)` |
-| [marlyse-roles.png](../captures/marlyse-roles.png) | API Security `/roles/fluentbit_writer` | Actions d'écriture sur `logs-*` uniquement |
+| [marlyse-roles.png](../captures/marlyse-roles.png) | API Security `/roles/fluentbit_writer` | Actions d'écriture sur `logs-*` et `metrics-*` (métriques USE) uniquement, ni lecture ni suppression |
 | [marlyse-users.png](../captures/marlyse-users.png) | API Security `/internalusers` | 5 comptes, aucun compte de démo (hashes non affichés) |
 | [marlyse-fluentbit-delete-refuse.png](../captures/marlyse-fluentbit-delete-refuse.png) | `curl -XDELETE` avec `fluentbit_writer` sur un index | `403 Forbidden` |
+| [marlyse-analyst-lecture-seule.png](../captures/marlyse-analyst-lecture-seule.png) | 7 appels avec `analyst_soc` (API OpenSearch et Dashboards) | Lecture et recherche `200` ; écriture, suppression, comptes de sécurité et création d'objet Dashboards `403` |
 | [marlyse-reseaux.png](../captures/marlyse-reseaux.png) | `docker compose ps` + `docker network inspect g5-opensearch_backend` | `Internal: true`, API/DB sans port public, 9200 sur `127.0.0.1` |
 
 ## 6. Limites connues et recommandations
@@ -63,7 +64,7 @@ Captures générées sous forme de rendus de sorties CLI, reproductibles sans na
 - `securityadmin.sh` écrase les fichiers chargés : toute modification via l'API doit être reportée dans les YAML versionnés, sinon elle sera perdue au prochain `docker compose run --rm security-setup`.
 - Le durcissement des images elles-mêmes (distroless, scan CVE) reste à faire ; les versions sont au moins épinglées.
 
-## 7. Validation locale (24/11/2026)
+## 7. Validation locale (24/11/2026, complétée le 26/11)
 
 - `docker compose up -d --build` puis `security-setup` : `internalusers`, `roles` et `rolesmapping` chargés avec succès.
 - `/_cluster/health` retourne `green` ; `/api/status` de Dashboards retourne `200` avec `kibanaserver`.
@@ -71,4 +72,5 @@ Captures générées sous forme de rendus de sorties CLI, reproductibles sans na
 - Fluent Bit a écrit dans `logs-nginx-2026.11.24` avec `fluentbit_writer` ; `analyst_soc` lit les logs (`200`) mais `fluentbit_writer` ne peut pas les lire (`403`).
 - Le certificat de Dashboards est vérifié avec succès par notre CA (`Verify return code: 0`).
 - `.env` et `certs/*.key` sont ignorés par Git ; les hashes des comptes sont générés au démarrage et non versionnés.
+- 26/11 : `analyst_soc` vérifié aussi côté Dashboards (lecture d'un tableau de bord `200`, création d'objet `403`) ; installation complète sur une machine vierge avec des mots de passe générés par `scripts/init.sh` : aucun compte par défaut, `security-setup` et `setup` terminés sans erreur.
 - Correctifs appliqués pendant la validation : DN au format Java attendu par `securityadmin.sh`, `tenant_permissions` retiré des blocs `index_permissions`, capacités minimales `CHOWN`/`SETUID`/`SETGID` ajoutées à Nginx.
