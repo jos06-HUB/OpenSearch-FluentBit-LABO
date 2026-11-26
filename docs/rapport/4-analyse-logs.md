@@ -25,7 +25,10 @@ normalise et les range dans **quatre familles d'index**, un index par jour.
 
 **Fiabilité.** Chaque entrée garde sa position de lecture dans une petite base (`db:`) et
 tamponne sur disque (`storage.type: filesystem`) : un redémarrage de Fluent Bit ou une
-indisponibilité d'OpenSearch ne perd ni ne duplique aucune ligne. Nous n'utilisons
+indisponibilité d'OpenSearch ne fait perdre aucune ligne. Chaque sortie lit la réponse
+d'OpenSearch dans un tampon de 4 Mo (`buffer_size`) : avec la valeur de 512 Ko utilisée
+jusqu'au 26/11, les gros lots du déni de service étaient renvoyés à tort, donc indexés
+plusieurs fois (§4.5). Nous n'utilisons
 volontairement **pas** d'identifiant généré à partir du contenu : deux visites identiques dans
 la même seconde (fréquent pendant un déni de service) seraient fusionnées en une seule.
 
@@ -96,6 +99,15 @@ le cache disque, que Linux libère à la demande : elle affichait 97 % en perman
 - **Champs texte et caractères spéciaux.** Le champ texte `uri` découpe `1=1` en deux mots : la
   recherche `*1=1*` ne trouvait rien. Les recherches et l'alerte SEC-01 interrogent donc le
   sous-champ exact `uri.keyword` pour ce motif (§6).
+- **Doublons pendant le déni de service (corrigé le 26/11).** OpenSearch répond à chaque envoi
+  groupé par une ligne d'environ 190 octets par document. Au-delà d'environ 2 700 documents par
+  lot, cette réponse dépassait le tampon de lecture de Fluent Bit (`buffer_size: 512KB`) : Fluent
+  Bit croyait à un échec et renvoyait un lot déjà indexé. Plus le débit est élevé, plus les lots
+  sont gros : chez Jerry, 36 950 lignes Nginx ont donné 103 554 documents (×2,8) et un pic affiché
+  de 82 000 requêtes par minute. Mesure de contrôle : 30 000 requêtes donnent 134 553 documents
+  avec 512 Ko, et exactement 30 000 avec 4 Mo. Les volumes du 25/11 cités dans ce rapport ne sont
+  pas touchés (62 924 documents pour 62 929 lignes) : le débit de ce soir-là ne remplissait pas
+  les lots jusqu'à la limite.
 - **Pas de contrôle de santé Docker pour Fluent Bit** : son image *distroless* ne contient ni
   shell ni `curl`. Sa santé se lit sur `http://127.0.0.1:2020/api/v1/health`.
 - **Un seul nœud.** L'index n'a pas de réplique : une panne disque perd l'historique. C'est

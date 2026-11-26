@@ -142,8 +142,7 @@ pendant le DoS, la réponse d'OpenSearch à un envoi groupé dépassait le tampo
 | Documents indexés | 103 554 | 31 417 |
 | Pic de « Requêtes par minute » | 82 000 | 10 600 |
 
-L'écart d'un document après correction (31 417 pour 31 416) ne vient pas de `/health`, que Nginx ne journalise pas.
-Il vient de requêtes manuelles faites depuis l'hôte (adresse 172.21.0.1), hors scénario : à une ou deux lignes près, chaque
+L'écart d'un document après correction (31 417 pour 31 416) vient de requêtes manuelles faites depuis l'hôte (adresse 172.21.0.1), hors scénario : à une ou deux lignes près, chaque
 requête est indexée une seule fois. Les captures de ce paragraphe viennent de la seconde exécution. Leçon pour un SOC : comparer le nombre d'événements émis et
 le nombre d'événements indexés, car un tableau de bord peut afficher des volumes faux sans qu'aucune alerte ne se déclenche.
 

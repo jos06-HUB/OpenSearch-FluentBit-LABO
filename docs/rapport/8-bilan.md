@@ -19,6 +19,11 @@
   terminal, si bien que le déni de service n'envoyait que 24 requêtes lancé à la main, alors
   qu'il fonctionnait dans nos tests automatisés. Leçon : tester dans les conditions exactes
   de la démonstration.
+- **Comparer ce qui est émis et ce qui est indexé.** Un pic de 82 000 requêtes par minute pour
+  30 000 envoyées a révélé que Fluent Bit indexait plusieurs fois les gros lots du déni de
+  service (tampon de lecture trop petit, §4.5). Aucune alerte ne l'aurait signalé : c'est la
+  comparaison du fichier de logs et de l'index, faite par Jerry, qui l'a montré. Une chaîne de
+  supervision doit elle-même être supervisée.
 - **Un indicateur juste vaut mieux qu'un indicateur spectaculaire.** La RAM affichée à 97 %
   (cache compris) donnait l'image d'une machine saturée ; la vraie valeur était 78 %. Nous
   avons recalculé l'indicateur à la source, comme la commande `free`.
@@ -63,7 +68,10 @@
 6. **Détection comportementale** : activer le plugin *Anomaly Detection* d'OpenSearch sur le
    volume et la latence, pour compléter des seuils fixes qui ne s'adaptent pas aux heures
    creuses et aux pics de saison.
-7. **Gouvernance** : revue trimestrielle des seuils à partir des faux positifs observés, et
+7. **Superviser la supervision** : suivre les métriques internes de Fluent Bit (envois en échec,
+   nouvelles tentatives, sur le port 2020) et comparer chaque jour le volume émis au volume
+   indexé, pour détecter une perte ou des doublons.
+8. **Gouvernance** : revue trimestrielle des seuils à partir des faux positifs observés, et
    procédure d'incident (§6.4) testée régulièrement, comme nous l'avons fait avec `scenario.sh`.
 
 ## 8.5 Retour d'expérience de l'équipe

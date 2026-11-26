@@ -141,6 +141,11 @@ adresse, et non 40 utilisateurs qui se trompent.
 - **La panne donne des 502 et des 504.** Selon que Nginx obtient un refus de connexion
   immédiat ou attend la fin de son délai de connexion (5 s), il répond 502 ou 504. Les deux
   sont des 5xx : INFRA-02 les compte de la même façon.
+- **Des chiffres vérifiés à la source.** Le 26/11, Jerry a constaté sur sa machine un pic de
+  82 000 requêtes par minute pour 30 000 envoyées : Fluent Bit indexait plusieurs fois les gros
+  lots du déni de service (§4.5, corrigé par un tampon de 4 Mo). Nous avons donc recompté les
+  données de cette Épreuve : 62 924 documents pour 62 929 lignes Nginx, sans doublon. Les
+  chiffres de ce dossier sont fiables.
 - **Deux chiffres à ne pas confondre.** INFRA-02 mesure 62 % d'erreurs sur cinq minutes,
   alors que la Vue Direction affiche 99,1 % de disponibilité sur trente minutes. Les deux
   sont exacts : la fenêtre n'est pas la même, et la Vue Direction passe bien à l'orange.
