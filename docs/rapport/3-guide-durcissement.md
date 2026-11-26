@@ -21,7 +21,7 @@ La configuration de démarrage d'OpenSearch est une configuration de **démonstr
 | Alerting | Compte admin partagé | `alerting_admin` (moniteurs + canaux uniquement) |
 | Conteneurs | Droits Docker par défaut | `no-new-privileges`, `cap_drop: [ALL]` (sauf capacités nécessaires) |
 | Réseau | Tous les services sur un même réseau | `dmz` / `backend` (interne) / `monitoring` cloisonnés |
-| Port 9200 | Lié à l'hôte | Lié à `127.0.0.1` uniquement |
+| Ports publiés | Liés à toutes les interfaces de l'hôte | Tous liés à `127.0.0.1` (site, 9200, 5601, Mailpit) |
 | Images | Tags flous possibles | Versions exactes épinglées |
 
 ## 3.3 Procédure reproductible

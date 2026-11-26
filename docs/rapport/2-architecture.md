@@ -10,7 +10,7 @@ réseaux, quatre volumes. Elle se déploie en trois commandes (`git clone`, `./s
 
 ```text
                  Internet / poste client
-                          │ HTTP :8080 (seul port ouvert à l'extérieur)
+                          │ HTTP 127.0.0.1:8080 (seul point d'entrée)
   ┌──────── dmz ──────────▼──────────────────────────────────────────────┐
   │                    nginx  (reverse proxy, logs JSON)                  │
   └──────────────────────┬──────────────────────┬────────────────────────┘
@@ -54,14 +54,16 @@ Mesure réelle en fonctionnement : **2,8 Gio** pour l'ensemble, dont 2,44 Gio po
 
 Nginx est le **seul pont** entre l'extérieur et le backend, et la supervision ne partage **aucun
 réseau** avec les cibles : Fluent Bit lit le journal Nginx dans un volume en lecture seule, et les
-logs de l'API lui sont remis par le démon Docker. Seul Nginx écoute sur toutes les interfaces
-(`8080`) ; Dashboards, OpenSearch, Mailpit et les ports de Fluent Bit sont liés à **127.0.0.1**.
+logs de l'API lui sont remis par le démon Docker. **Tous les ports publiés** (Nginx `8080`,
+Dashboards, OpenSearch, Mailpit, Fluent Bit) sont liés à **127.0.0.1** : rien n'est joignable depuis
+le réseau local. Pour exposer le site à d'autres machines, il suffirait de retirer `127.0.0.1:`
+devant le port de Nginx.
 
 ## 2.3 Matrice des flux
 
 | # | Source → destination | Protocole / port | Chiffrement | Authentification |
 |---|---|---|---|---|
-| 1 | Client → nginx | HTTP 80 (publié 8080) | Non (site de démonstration) | — |
+| 1 | Client → nginx | HTTP 80 (publié sur 127.0.0.1:8080) | Non (site de démonstration) | — |
 | 2 | nginx → api | HTTP 5000 | Non (réseau interne) | — |
 | 3 | api → db | PostgreSQL 5432 | Non (réseau interne) | Compte `app_user` (`.env`) |
 | 4 | nginx → fluent-bit | Fichier `access.json` (volume `nginx_logs`) | — | Lecture seule |

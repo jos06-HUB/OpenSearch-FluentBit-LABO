@@ -53,7 +53,7 @@ d'injection dans des milliers de lignes. OpenSearch fait tout ce que l'énoncé 
 **Idée :** la supervision ne partage aucun réseau avec les cibles.
 
 ```text
-Internet ──:8080──▶ nginx (dmz) ──▶ api ──▶ db        (backend : internal, sans Internet)
+client ──127.0.0.1:8080──▶ nginx (dmz) ──▶ api ──▶ db        (backend : internal, sans Internet)
                       │ access.json (volume, lecture seule)
                       ▼
           fluent-bit ──TLS──▶ opensearch ◀──TLS── dashboards (https, 127.0.0.1)
