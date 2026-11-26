@@ -1,6 +1,6 @@
 # Slides de Gille-Christ : l'Épreuve du feu
 
-**Créneau :** 10:00 à 18:00 (scénario en direct, détection, alerte reçue, analyse), avec Christ.
+**Créneau :** lancement du scénario à **06:30** (début de la Vue Exploitation), présentation de 10:00 à 18:00 avec Christ.
 **Durée visée :** environ 3 minutes de présentation ; le reste du créneau, le scénario tourne et Christ
 commente les alertes.
 **Rappel :** les questions de M. ODJO sont individuelles. Chaque membre doit pouvoir expliquer
@@ -67,7 +67,8 @@ on explique ce qui a surpris. »
 
 1. **15 minutes avant** : stack démarrée, `docker compose ps` tout `healthy`, Mailpit, Discord et les deux
    tableaux de bord ouverts, `alerting/scripts/test-webhook.sh` pour vérifier Discord.
-2. Lancer `./scenario.sh` **dans un vrai terminal**, depuis la racine du dépôt, **sans `--no-latency`**.
+2. **À 06:30**, au début de la partie de Jerry et sans l'interrompre, lancer `./scenario.sh --no-pause` **dans un vrai
+   terminal**, depuis la racine du dépôt, **sans `--no-latency`**. Il faut environ 10 minutes jusqu'à INFRA-02.
 3. Laisser parler les tableaux de bord (Jerry, Klervie) et les alertes (Christ) pendant que les phases défilent.
 4. **Plan B** : si la démo échoue, lancer la vidéo de secours (`record-demo.sh`).
 

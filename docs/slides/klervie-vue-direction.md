@@ -74,7 +74,7 @@ recherche correspondante pour prouver l'attaque : l'adresse, l'URL, l'outil. »
 
 1. Ouvrir « Vue Direction », plage **Last 15 minutes**. Montrer l'état normal : disponibilité
    verte, 0 requête malveillante.
-2. Quand `scenario.sh` démarre (Gille-Christ et Christ), rafraîchir : le compteur de requêtes
+2. Le scénario tourne depuis 06:30 (lancé par Gille-Christ) : rafraîchir, le compteur de requêtes
    malveillantes passe à l'orange puis au rouge, la courbe d'activité monte, la carte se remplit.
 3. Ouvrir la recherche `03 - SQLi dans l'URI` puis `06 - Brute-force login` : montrer les lignes de
    log (IP 185.220.101.5, URL, user-agent `sqlmap`).

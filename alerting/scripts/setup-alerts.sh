@@ -6,6 +6,8 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 ENV_FILE="${ENV_FILE:-$ROOT/.env}"
 OS_URL="${OPENSEARCH_URL:-https://localhost:9200}"
+# TLS vérifié avec la CA maison (jamais -k)
+CA="${CA_CERT:-$ROOT/certs/root-ca.crt}"
 
 if [ ! -f "$ENV_FILE" ]; then
   printf 'Fichier .env absent : cp .env.example .env puis renseigner les valeurs.\n' >&2
@@ -19,17 +21,23 @@ read_env() {
   sed -n "s/^$1=//p" "$ENV_FILE" | head -n 1
 }
 
-PASS="$(read_env OPENSEARCH_INITIAL_ADMIN_PASSWORD)"
+# Compte dédié aux alertes (moindre privilège) : moniteurs et canaux, lecture des logs, rien d'autre
+USER_ALERT="alerting_admin"
+PASS="$(read_env ALERTING_ADMIN_PASSWORD)"
 WEBHOOK="$(read_env DISCORD_WEBHOOK_URL)"
 EMAIL_TO="$(read_env ALERT_EMAIL_TO)"
 
+if [ ! -f "$CA" ]; then
+  printf 'CA absente (%s) : lancer ./scripts/gen-certs.sh.\n' "$CA" >&2
+  exit 1
+fi
 if [ -z "$PASS" ] || printf '%s' "$PASS" | grep -q 'A_REMPLACER'; then
-  printf 'OPENSEARCH_INITIAL_ADMIN_PASSWORD absent ou A_REMPLACER dans .env.\n' >&2
+  printf 'ALERTING_ADMIN_PASSWORD absent ou A_REMPLACER dans .env.\n' >&2
   exit 1
 fi
 
 api() {  # api METHODE CHEMIN [corps sur stdin] -> affiche le code HTTP
-  curl -sS -k -o /dev/null -w '%{http_code}' --user "admin:$PASS" \
+  curl -sS --cacert "$CA" -o /dev/null -w '%{http_code}' --user "$USER_ALERT:$PASS" \
     -H 'Content-Type: application/json' -X "$1" --data-binary @- "$OS_URL$2" 2>/dev/null || true
 }
 
@@ -61,7 +69,7 @@ apply_monitor() {
   name="$(jq -r '.name' "$ROOT/alerting/monitors/$file")"
   # Recherche d'un moniteur existant portant le même nom (évite les doublons)
   id="$(jq -n --arg n "$name" '{size: 1, query: {match_phrase: {"monitor.name": $n}}}' \
-    | curl -sS -k --user "admin:$PASS" -H 'Content-Type: application/json' -X POST \
+    | curl -sS --cacert "$CA" --user "$USER_ALERT:$PASS" -H 'Content-Type: application/json' -X POST \
       --data-binary @- "$OS_URL/_plugins/_alerting/monitors/_search" 2>/dev/null \
     | jq -r '.hits.hits[0]._id // empty' 2>/dev/null)"
   if [ -n "$id" ]; then
