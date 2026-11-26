@@ -4,7 +4,8 @@
 Le diaporama commun (17 diapositives) ne porte pas les noms des orateurs : c'est ce guide qui dit qui
 présente quelle diapositive. Chaque fichier ci-dessous contient le texte à dire, le fil de la
 démonstration et les questions probables avec leurs réponses.
-Version PDF de ce guide et des textes de chacun : [guide-oral.pdf](guide-oral.pdf).
+**Le texte complet à dire, dans l'ordre et avec les enchaînements, est dans [discours.md](discours.md).**
+Version PDF (déroulé, discours, puis fiches par orateur) : [guide-oral.pdf](guide-oral.pdf).
 
 | Créneau | Contenu | Intervenant | Diapositives | Texte |
 |---|---|---|---|---|

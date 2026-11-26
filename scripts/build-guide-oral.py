@@ -24,7 +24,11 @@ def md(text):
     text = re.sub(r"^---\s*$", "", text, flags=re.M)                   # séparateurs de slides
     return markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
 
-parts = [f'<section class="chap">{md((slides / "README.md").read_text())}</section>']
+parts = [f'<section class="chap">{md((slides / "README.md").read_text())}</section>',
+         f'<section class="chap discours">{md((slides / "discours.md").read_text())}</section>',
+         '<section class="chap annexe"><h1>Annexes : fiches par orateur</h1><p>Pour chaque orateur : '
+         'ses diapositives, les chiffres à retenir et les questions probables avec leurs réponses. '
+         'Chacun lit aussi les fiches des autres : les questions sont individuelles et portent sur tout le projet.</p></section>']
 for fichier, diapos in ORATEURS:
     h = md((slides / fichier).read_text())
     h = h.replace("</h1>", f'</h1><p class="diapos">{diapos}</p>', 1)
@@ -40,7 +44,7 @@ titre = f"""
   <p class="genre">Guide de la soutenance</p>
   <h1 class="t">Moteur de logs et d'analyse de sécurité</h1>
   <p class="sous">OpenSearch 3.9 et Fluent Bit 5.1 · Groupe 5</p>
-  <p class="note">Déroulé minuté, diapositives de chaque orateur, texte à dire,<br>fil de la démonstration et questions probables.</p>
+  <p class="note">Déroulé minuté, texte complet de la soutenance,<br>puis fiches par orateur et questions probables.</p>
   <p class="date">{datetime.date.today().strftime('%d/%m/%Y')}</p>
 </section>
 """
@@ -54,6 +58,10 @@ p { margin: .35em 0 } ul, ol { margin: .3em 0; padding-left: 1.3em }
 h1 { font-size: 16pt; color:#0b4f6c; border-bottom: 2px solid #0b4f6c; padding-bottom: 3px; margin: 0 0 .3em }
 h2 { font-size: 12pt; color:#0b4f6c; margin: 1em 0 .3em; page-break-after: avoid }
 .chap { page-break-before: always }
+.discours h2 { border-top: 1px solid #c9d6df; padding-top: .4em; margin-top: 1.1em }
+.discours p { font-size: 10.6pt; line-height: 1.5 }
+.annexe { text-align: center; padding-top: 8cm }
+.annexe h1 { border: none }
 .diapos { display: inline-block; background:#0b4f6c; color:#fff; padding: 2px 10px; border-radius: 4px; font-weight: bold; margin-bottom: .5em }
 table { border-collapse: collapse; width: 100%; font-size: 8.6pt; margin: .4em 0 }
 th, td { border: 1px solid #bbb; padding: 3px 5px; vertical-align: top } th { background:#e8f1f5 }
