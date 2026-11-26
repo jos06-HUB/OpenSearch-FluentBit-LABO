@@ -1,6 +1,7 @@
 # `docs/` — Rapport, captures et présentation
 
 Rapport technique : **15 à 20 pages**, PDF, à rendre **24 h avant la Séance 4**.
+**PDF :** `python3 scripts/build-rapport.py . docs/rapport/rapport-groupe5.pdf` (paquets `python3-markdown` et `weasyprint`) assemble les sections 1 à 8, avec la page de titre et le sommaire. Objectif : 20 pages au plus.
 Chacun rédige sa partie **au fil de l'eau** (pas le dernier jour) et dépose ses captures dans `docs/captures/` (nommées `role-sujet.png`).
 
 | § | Section (imposée) | Rédacteur | Pages | Statut |
