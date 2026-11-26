@@ -117,9 +117,11 @@ pas l'autre de fonctionner.
   désormais cherché dans `uri.keyword` : **15 sur 15** sur l'installation neuve. La même
   correction s'applique aux panneaux et à la recherche 03, pour que tableau de bord et alerte
   donnent le même chiffre.
-- **Messages à harmoniser.** Le message Discord d'INFRA-02 ne reprend pas les chiffres du mail,
-  et la latence d'INFRA-03 s'affiche sans arrondi (« 12.001999855041504 s ») : le langage des
-  messages (Mustache) ne sait pas calculer.
+- **Messages harmonisés après l'Épreuve du feu.** Le message Discord d'INFRA-02 ne donnait aucun
+  chiffre, et la latence d'INFRA-03 s'affichait sans arrondi (« 12.001999855041504 s ») : le
+  langage des messages (Mustache) ne sait pas calculer. L'arrondi est donc demandé à OpenSearch
+  (paramètre `format: "0.00"` du percentile, lu dans `value_as_string`) : « 12.00 s » ; et le
+  message Discord d'INFRA-02 reprend les chiffres du mail (« 300 erreurs 5xx sur 489 requêtes »).
 - Les alertes dépendent du typage des champs par Fluent Bit (`status` en **integer**,
   `uri.keyword`, `client_ip` en **ip**). Un champ mal typé rend la requête silencieuse.
 - L'IP attaquante est simulée dans `X-Forwarded-For`. Nginx applique `real_ip` (proxys de
