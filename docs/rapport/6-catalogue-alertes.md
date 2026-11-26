@@ -56,19 +56,12 @@ message au début, puis un rappel 10 minutes plus tard si l'incident dure.
 
 ## 6.3 Implémentation « Monitoring as Code »
 
-| Fichier | Rôle |
-|---|---|
-| `alerting/channels/email-account-mailpit.json` | Compte SMTP `mailpit:1025` (aucun secret) |
-| `alerting/channels/email-channel-mailpit.json` | Canal e-mail vers `ALERT_EMAIL_TO` |
-| `alerting/channels/webhook-channel-discord.json` | Canal webhook, URL `${DISCORD_WEBHOOK_URL}` injectée à l'exécution |
-| `alerting/monitors/*.json` | Les 5 moniteurs (requêtes, conditions Painless, actions, throttling) |
-| `scripts/setup.sh` (service `setup`) | Rejoue `setup-alerts.sh` à chaque `docker compose up -d` : les moniteurs ne dépendent jamais d'un clic |
-| `alerting/scripts/setup-alerts.sh` | Charge ou met à jour les configs et moniteurs via l'API |
-| `alerting/scripts/test-webhook.sh` | Envoie un message de test au salon Discord |
-
-Aucune URL de webhook, aucun mot de passe et aucune adresse e-mail réelle ne sont versionnés :
-les valeurs viennent de `.env` (non suivi par Git). `setup-alerts.sh` utilise `jq` pour
-substituer les placeholders juste avant l'appel à l'API ; il n'affiche jamais les valeurs.
+Les canaux (`alerting/channels/` : compte SMTP Mailpit, canal e-mail, webhook Discord) et les cinq
+moniteurs (`alerting/monitors/*.json` : requête, condition Painless, actions, throttling) sont des
+fichiers versionnés. Le service `setup` rejoue `alerting/scripts/setup-alerts.sh` à chaque
+`docker compose up -d` : les moniteurs ne dépendent jamais d'un clic. Aucune URL de webhook, aucun
+mot de passe et aucune adresse réelle n'est versionné : `setup-alerts.sh` substitue les valeurs de
+`.env` (non suivi par Git) juste avant l'appel à l'API, sans jamais les afficher.
 
 ## 6.4 Protocole d'incident
 

@@ -12,16 +12,9 @@ réaliste, de la détection de l'anomalie par OpenSearch, du déclenchement de l
 la remise à l'analyste des éléments nécessaires à la réaction.
 
 Le scénario retenu est un **incident en cinq temps**, exécuté par `scenario.sh` contre notre
-propre infrastructure (Nginx → API → PostgreSQL), une famille d'événements par alerte du
-catalogue (§6) :
-
-1. un **déni de service** par saturation de requêtes (30 000 lignes de log) ;
-2. une **injection SQL** sur le paramètre `search` de `/products` ;
-3. un **brute-force** sur `/login` produisant des statuts 401 ;
-4. un **site lent** : le CPU de l'API est limité à 5 % pendant 6 minutes ;
-5. une **panne de l'API** : le conteneur est arrêté 60 secondes, Nginx renvoie des 5xx.
-
-Aucune cible externe n'est sollicitée. Les adresses placées dans l'en-tête
+propre infrastructure (Nginx → API → PostgreSQL) : déni de service, injection SQL, brute-force,
+site lent et panne de l'API, soit une famille d'événements par alerte du catalogue (§6, détail
+au §7.3). Aucune cible externe n'est sollicitée. Les adresses placées dans l'en-tête
 `X-Forwarded-For` sont des IP publiques géolocalisables ; elles servent uniquement à rendre
 la carte GeoIP significative. Les phases 4 et 5 sont **réversibles** : le script rend le CPU
 et redémarre l'API à la fin, même après un Ctrl+C.
@@ -82,34 +75,17 @@ INFRA-02, évaluées toutes les cinq minutes, arrivent au passage suivant du mon
 
 ## 7.5 Preuves de détection
 
-Toutes les captures sont dans `docs/captures/`.
+![Figure 4. Les cinq alertes de l'Épreuve du feu reçues par e-mail (Mailpit), avec leurs chiffres](../captures/christ-mailpit-5-alertes-recadree.png)
 
-| Preuve | Fichier | Ce qu'elle démontre |
-|---|---|---|
-| Pic de volume | `gille-01-volume.png` | Deux rafales de 30 000 requêtes (répétition de midi et démonstration du soir) au-dessus d'un trafic quasi nul |
-| Recherche SQLi | `gille-02-sqli.png` | Les 15 charges retrouvées en une requête, avec l'IP source et la requête décodée |
-| Brute-force | `gille-03-bruteforce.png` | 40 statuts 401, une seule IP, une seule minute |
-| E-mail d'alerte | `gille-04-alerte-mail.png` | Notification INFRA-02 reçue dans Mailpit, avec ses chiffres |
-| Webhook | `gille-05-alerte-discord.png` | Les cinq notifications reçues dans le salon `#alertes` |
-| Console | `gille-06-scenario-terminal.png` (+ `06a` à `06d`) | Compteurs de chaque phase, CPU restauré, API redémarrée |
-| Panne | `gille-07-panne-5xx.png` | Codes 499 (site lent) puis 502 / 504 (panne) dans le temps |
-| Boîte d'alertes | `christ-mailpit-5-alertes.png` | Les cinq e-mails et leur ordre d'arrivée |
-| Moniteurs | `christ-moniteurs.png` | Cinq moniteurs actifs, aucune erreur d'exécution |
-| Latence | `jerry-latence-seuil.png` | p50 / p95 / p99 franchissant la ligne de seuil à 1 s |
+![Figure 5. Les mêmes alertes sur le salon Discord #alertes (messages d'avant l'harmonisation du 26/11)](../captures/gille-05-alerte-discord-recadree.png)
 
-Requêtes utilisées dans Discover :
-
-```text
-# logs-app-* : injection SQL décodée par l'API
-query.keyword:*1=1* or query:*UNION* or query:*SLEEP*
-# logs-nginx-* : brute-force, latence, panne
-uri:"/login" and status:401
-request_time > 1
-status >= 500
-```
-
-L'API écrit l'injection **décodée** dans `query` : `1=1` n'est retrouvé que par le
-sous-champ `query.keyword`, le champ texte découpant `1=1` en deux jetons.
+Les autres preuves sont dans `docs/captures/` : pic de volume (`gille-01`), les 15 injections
+retrouvées en une recherche avec l'IP source et la requête décodée (`gille-02`), 40 statuts 401
+d'une seule IP en une minute (`gille-03`), compteurs du terminal pour chaque phase (`gille-06a` à
+`06d`), 499 puis 502/504 dans le temps (`gille-07`), latence au-dessus du seuil
+(`jerry-latence-seuil`), cinq moniteurs actifs sans erreur d'exécution (`christ-moniteurs`). Dans
+Discover, l'injection se retrouve dans `logs-app-*` par `query.keyword:*1=1*` (l'API journalise la
+requête **décodée**), le brute-force par `uri:"/login" and status:401`, la panne par `status >= 500`.
 
 ## 7.6 Analyse post-incident
 
@@ -169,18 +145,8 @@ aussi les ressources d'OpenSearch, ce qui ne serait pas le cas avec un collecteu
   (paramètre `format` du percentile) : « 12.00 s » au lieu de « 12.001999855041504 s ».
 - Conserver une vidéo de secours (`attacker/record-demo.sh`) en cas de panne le jour J.
 
-## 7.8 Commandes de rejeu
+## 7.8 Rejouer l'Épreuve
 
-```bash
-docker compose up -d                     # setup recharge moniteurs et tableaux de bord
-./scenario.sh                            # 5 phases, pause entre chaque (~20 min)
-
-# Répétition rapide, sans latence ni panne :
-./scenario.sh --lines 3000 --no-pause --no-latency --no-outage
-
-# Recalibrage de la phase de latence :
-./scenario.sh --latency-rate 2 --latency-seconds 300
-```
-
-À lancer **dans un terminal**, depuis la racine du dépôt. Le script lit `NGINX_PORT` dans
-`.env` ; il rend toujours le CPU à l'API et la redémarre à la fin.
+`docker compose up -d`, puis `./scenario.sh` dans un terminal, depuis la racine du dépôt (cinq phases
+avec pause, environ 20 minutes). Les options de répétition rapide et de recalibrage de la latence sont
+décrites dans `attacker/EPREUVE_DU_FEU.md`.
