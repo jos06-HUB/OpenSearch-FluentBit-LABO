@@ -367,5 +367,5 @@ printf '    (top 5 client_ip sur la dernière minute) -> pic de volume\n'
 printf '  \033[1mAlertes\033[0m    : http://localhost:8025 (Mailpit) et le salon Discord\n'
 printf '  \033[1mRésultat\033[0m   : %s | latence %s | panne %s\n' "$(count_codes)" "$(count_codes "$LAT_CODES")" "$(count_codes "$OUT_CODES")"
 printf '\n'
-ok "Épreuve du feu terminée. Capturez les preuves (voir attacker/EPREUVE_DU_FEU.md)."
+ok "Épreuve du feu terminée."
 exit 0
