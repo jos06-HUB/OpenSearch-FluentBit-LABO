@@ -7,7 +7,7 @@
 **Objectif :** l'infrastructure supervisée (au moins 2 conteneurs exigés) qui produit des logs réalistes, et la recette finale.
 
 ## Déjà en place
-- `nginx/` : Nginx avec logs d'accès JSON et route `/health`, page provisoire
+- `nginx/` : Nginx avec logs d'accès JSON et route `/health`, page d'accueil (catalogue, recherche, connexion)
 - `db/` : PostgreSQL (scripts `.sql` de ce dossier exécutés au premier démarrage)
 
 ## À livrer

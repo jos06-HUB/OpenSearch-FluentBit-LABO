@@ -1,8 +1,49 @@
 <!doctype html>
 <html lang="fr">
-<head><meta charset="utf-8"><title>Boutique G5</title></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Boutique G5</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 16px;
+           color: #1d2a33; background: #f5f6f2; line-height: 1.5; }
+    h1 { color: #0b4f6c; margin-bottom: 4px; }
+    .sous-titre { color: #555; margin-top: 0; }
+    section { background: #fff; border: 1px solid #d9dee2; border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+    h2 { font-size: 1.15em; margin-top: 0; }
+    input { padding: 6px 8px; border: 1px solid #b8c2c9; border-radius: 4px; }
+    button { padding: 6px 14px; border: 0; border-radius: 4px; background: #0b4f6c; color: #fff; cursor: pointer; }
+    code { background: #eef1f3; padding: 1px 4px; border-radius: 3px; }
+    footer { color: #666; font-size: 0.9em; }
+  </style>
+</head>
 <body>
-  <h1>Boutique G5 — infrastructure cible</h1>
-  <p>Page provisoire (J1). L'application sera servie derrière ce Nginx.</p>
+  <h1>Boutique G5</h1>
+  <p class="sous-titre">Matériel informatique et réseau · site de démonstration supervisé par OpenSearch et Fluent Bit</p>
+
+  <section>
+    <h2>Catalogue</h2>
+    <p><a href="/products">Voir tous les produits</a> (réponse JSON de l'API, lue dans PostgreSQL).</p>
+    <form action="/products" method="get">
+      <input type="text" name="search" placeholder="ex. souris, reseau…" aria-label="Rechercher un produit">
+      <button type="submit">Rechercher</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Espace client</h2>
+    <form action="/login" method="post">
+      <input type="text" name="username" placeholder="Identifiant" aria-label="Identifiant" required>
+      <input type="password" name="password" placeholder="Mot de passe" aria-label="Mot de passe" required>
+      <button type="submit">Se connecter</button>
+    </form>
+    <p>Réponse de l'API : <code>200</code> si les identifiants sont corrects, <code>401</code> sinon
+      (chaque échec est journalisé et surveillé par l'alerte SEC-02).</p>
+  </section>
+
+  <footer>
+    Architecture : Nginx (cette page, reverse proxy) → API Flask → PostgreSQL.
+    État du service : <a href="/health">/health</a>.
+  </footer>
 </body>
 </html>
