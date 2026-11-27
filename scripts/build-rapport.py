@@ -51,7 +51,7 @@ title = f"""
   <h1 class="t">Moteur de logs et d'analyse de sécurité</h1>
   <p class="sous">OpenSearch 3.9 et Fluent Bit 5.1 · Groupe 5</p>
   <div class="equipe"><p class="lbl">Réalisé par</p><ul>{membres}</ul></div>
-  <div class="prof">Sous la supervision de<br><strong>M. ODJO</strong></div>
+  <div class="prof">Sous la supervision de<br><strong>M. Abousidikou ODJO</strong></div>
   <p class="date">{datetime.date.today().strftime('%d/%m/%Y')}</p>
 </section>
 <section class="toc"><h2 class="tt">Sommaire</h2><ul>{toc_html}</ul></section>
